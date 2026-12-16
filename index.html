@@ -165,6 +165,7 @@ select{font-size:14px}
 <label class="option"><input type="checkbox" value="PSD源文件">分层 PSD</label>
 <label class="option"><input type="checkbox" value="多版本">多个版本</label>
 <label class="option"><input type="checkbox" value="说明文档">说明文档</label>
+<label class="option"><input type="checkbox" value="制作过程或提示词">制作过程 / 提示词</label>
 <label class="option"><input type="checkbox" value="PPT">PPT</label>
 </div></fieldset>
 <div class="grid">
@@ -187,15 +188,18 @@ select{font-size:14px}
 <div id="tier">六档基础价 · ¥15 – ¥40</div>
 </div>
 <div class="receipt">
+<div class="line"><span>识别项目</span><strong id="category">待判断</strong></div>
 <div class="line"><span>难度基础价</span><strong id="base">待评估</strong></div>
 <div class="line"><span>加急费</span><strong id="rush">¥0</strong></div>
 <div class="line"><span>交付内容</span><strong id="included">成品图</strong></div>
+<p id="summary" class="note" hidden></p>
 <details id="scores" hidden><summary id="reason"></summary><div id="scoreList"></div><p id="basis" class="note"></p></details>
 <div class="rule"><h3>后续修改怎么算？</h3>
 <p>含 1 轮小改，之后每轮 +5 元。<br>制作方漏做已约定的要求，免费修正。</p>
 <p id="rework"></p></div>
 <div id="notice" class="notice"></div>
 <label class="option" id="ackRow" hidden><input type="checkbox" id="ack">暂不补充，已知悉因细节缺失导致重做需另付 100% 基础价。</label>
+<label class="option" id="aiRow" hidden style="margin-bottom:12px;font-size:13px"><input type="checkbox" id="semantic">生成时用 DeepSeek 复核工序，仅发送需求描述和细节要求，请移除隐私信息。</label>
 <button type="submit" class="primary" id="submitBtn">生成报价单 <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
 </div></div>
 <p class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg>记录仅保存在当前浏览器。请复制到闲鱼聊天，双方确认后再开工。</p>
@@ -205,7 +209,7 @@ select{font-size:14px}
 </main>
 <dialog id="modal" aria-labelledby="modalTitle">
 <div class="topline"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭" class="close">×</button></div>
-<div id="guide" hidden><p class="small">根据素材数量、处理、原创、版式、交付、返修与调研六项打分。以下为常见示例，实际档次按总分确定。</p>
+<div id="guide" hidden><p class="small">根据素材数量、处理、原创、版式、交付、返修与调研六项打分。以下为常见示例，总分对应建议档，整页重排至少 30 元，原创系列配合设计至少 35 元。全套设计、换主题且重做素材与配套文件按 40 元起评估。</p>
 <div id="rates"></div>
 <p class="note">分数在档位上限且涉及原创生成、PSD 或整套交付时，上调一档。当天交付加 10 元，次日内加 5 元，档期需确认。</p>
 <p class="note">含 1 轮小改，之后每轮 5 元。已明确细节后改方向加收基础价的 50%，因原先缺失的细节要求重做加收基础价的 100%。新增需求重新报价，未按约定完成的部分免费修正。</p>
@@ -213,12 +217,9 @@ select{font-size:14px}
 <div id="history" hidden><p class="note">仅本机可见，清理浏览器数据会丢失记录。</p><div id="archiveList"></div></div>
 <div id="quote" hidden><pre id="quoteText"></pre><p class="note" id="saveStatus"></p><button class="primary" id="copy">复制到剪贴板</button><p class="note" role="status" id="copyStatus"></p></div>
 </dialog>
+<script src="pricing.js"></script>
 <script>
-// DeepSeek 仅通过后端代理调用。前端预览和返工收费始终由本地规则计算。
-const CONFIG = {
-  useDeepSeek:false, apiUrl:'/api/estimate',
-  systemPrompt:'按 A 数量、B 处理、C 原创、D 版式、E 交付、F 返修与调研各 0–3 分返回 JSON {breakdown:{A,B,C,D,E,F}}。'
-};
+const apiUrl='/api/estimate';
 const $ = id => document.getElementById(id);
 const types = [
   ['自动判断',0,0,'M4 20 17 7l-3-3L1 17zM10 8l3 3M5 2v5M2.5 4.5h5M18 14v7m-3.5-3.5h7','把商品照片抠成白底图','去掉桌面杂物，保留杯子原色和自然投影','写清要改哪里、想要的效果，以及哪些地方不能动。'],
@@ -245,61 +246,47 @@ function collect(){
   r.deliverables = ['成品图', ...Array.from(document.querySelectorAll('#deliverables :checked'), el=>el.value)];
   return r;
 }
-function scoreLocal(r){
-  const text = (r.description+'，'+r.detailRequirements).toLowerCase()
-    .replace(/(?:不用|无需|不需要|不要|不做|不加|不改|保留原)(?:再|做|加|提供|任何|额外|原有的?)?\s*(?:ai生成|ai|生成|品牌|logo|精修|合成|排版|网页|光影|调色|场景|蒙版|插画|改尺寸)/g,'');
-  const count = r.imageCount;
-  const A = count>=7?3:count>=4?2:count>=2?1:0;
-  const B = Math.max(types[r.kind][1],
-    /合成|蒙版|融合|场景|光影|精修|调色统一|置入|换脸|修复老照片|老照片修复/.test(text)?3:
-    /换背景|拼图|拼接|模板|改字|加文字|加边框|海报|封面|名片|简历|排版|网页/.test(text)?2:
-    /抠|扣图|去背景|白底|透明底|裁剪|尺寸|格式|调色|磨皮|换底色|去掉|删除|去除|去痘|改色|换色|美白|修图|去水印/.test(text)?1:0);
-  const C = r.needAIGenerate ? (r.aiCount>=2?3:2) : r.creation!=='auto'? +r.creation:
-    /(?:设计|原创|做|绘制)(?:一[个张])?(?:logo|标志|品牌)|(?:logo|品牌|标志)设计|系列插画|(?:生成|画|绘制)\s*(?:[2-9]|\d{2,}|[两二三四五六七八九十多])\s*张|\bvi\b/.test(text)?3:
-    /画一张|生成.{0,5}(?:图|张|素材)|插画|ai\s*生成|原创|手绘|绘制/.test(text)?2:0;
-  const D = r.layout!=='auto'? +r.layout: Math.max(types[r.kind][2],
-    /网页|多页|整页|参考线|网格|长图|画册/.test(text)?3:
-    /多区块|文字层级|两栏|三栏|海报|图文排版|封面设计/.test(text)?2:/居中/.test(text)?1:0);
-  const E = r.deliverables.some(s=>['多版本','说明文档','PPT'].includes(s))?3:
-    r.deliverables.includes('PSD源文件')?2:r.deliverables.includes('额外格式')?1:0;
-  const F = Math.max(r.revisions,r.needResearch?2:0);
-  return {A,B,C,D,E,F};
-}
-function estimate(r, breakdown=scoreLocal(r)){
-  const score = Object.values(breakdown).reduce((a,b)=>a+b,0);
-  const raised = [2,5,8,11,14].includes(score) && (breakdown.C>=2 || breakdown.E>=2);
-  const tier = Math.min(6,1+Math.floor(score/3)+Number(raised));
+function estimate(r,facts=[]){
+  const analysis=Pricing.inspect(r,facts);
+  const {tier,large}=analysis;
   const base_price = 10+tier*5;
   const missing = isVague(r.description) || r.description.length<2;
   const incomplete = isVague(r.detailRequirements) || /^(?:你们?)?(?:看着[办做改弄]|自由发挥|随便|随意|好看就行)[呀吧啊哦哈啦。！!\s]*$/.test(r.detailRequirements) || r.detailRequirements.length<2 ||
     /^(?:好看|美观|高级|大气|清晰|随便|随意|自然|简单|漂亮|满意|点|一[点些]|就[行好]|[，。\s])+$/.test(r.detailRequirements);
-  const large = r.imageCount+r.aiCount>=50 || /多套品牌|多套全案|多套vi|批量.{0,3}(?:[5-9]\d|\d{3,})张/i.test(r.description);
   const suggestions=[];
+  if(analysis.rebuild) suggestions.push('更换品类还需同步修改配套文件，请确认涉及的全部内容。');
+  if(analysis.conflict) suggestions.push('文字与原创选项不一致，暂按所选素材方式估价，请核对。');
+  if(analysis.count!==r.imageCount) suggestions.push('已按描述中的 '+analysis.count+' 张素材预估，请核对数量。');
+  if(analysis.breakdown.D===3 && !r.size) suggestions.push('请确认画布宽高、正文宽度及是否需要长版。');
+  if(analysis.deliverables.includes('制作过程或提示词')) suggestions.push('请列明需要的过程截图、原图或提示词。');
   if(missing) suggestions.push('请写明要处理的对象和具体操作。');
   if(incomplete) suggestions.push('请补充细节。'+types[r.kind][6]);
   if(large) suggestions.push('批量素材或多套设计超出六档范围，请单独议价。');
-  if(!r.size) suggestions.push('建议注明成品尺寸，保持不变可填“原尺寸”。');
+  if(!r.size && analysis.breakdown.D!==3) suggestions.push('建议注明成品尺寸，保持不变可填“原尺寸”。');
   if(r.usage==='商用推广') suggestions.push('商用授权另议，当前费用不含授权费。');
   if(r.urgent) suggestions.push('加急需先确认档期。');
   if(r.revisions>=2) suggestions.push('超出免费轮次的小改按实际发生另收，本次未预收。');
   const rework_rule = incomplete
     ? '因未说明的细节导致重做，另收基础价的 100%'+(missing||large?'':'（'+money(base_price)+'）')+'。'
     : '确认后改方向，另收基础价的 50%'+(missing||large?'':'（'+money(base_price/2)+'）')+'。';
-  return {score,breakdown,tier,raised,base_price,final_price:base_price+r.urgent,missing,large,
+  return {...analysis,base_price,final_price:base_price+r.urgent,missing,large,source:'本地规则',
     responsibility:incomplete?'incomplete':'complete',rework_rule,suggestions};
 }
-async function callDeepSeek(input){
-  const res=await fetch(CONFIG.apiUrl,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({system:CONFIG.systemPrompt,input})});
-  if(!res.ok) throw Error('接口暂不可用');
-  const {breakdown}=await res.json();
-  const clean={};
-  for(const k of 'ABCDEF'){
-    const v=breakdown?.[k];
-    if(!Number.isInteger(v)||v<0||v>3) throw Error('接口评分格式有误');
-    clean[k]=v;
-  }
-  return estimate(input,clean);
+async function callDeepSeek(r){
+  const {description,detailRequirements}=r;
+  const res=await fetch(apiUrl,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({description,detailRequirements}),signal:AbortSignal.timeout(15000)});
+  if(!res.ok) throw Error();
+  const {facts}=await res.json();
+  if(!Array.isArray(facts))throw Error();
+  const q=estimate(r,facts);
+  q.source='DeepSeek 复核 + 六档规则';
+  return q;
+}
+if(location.protocol==='https:'||location.protocol==='http:'){
+  fetch(apiUrl,{cache:'no-store'}).then(res=>res.json()).then(status=>{
+    $('aiRow').hidden=!status.available;
+  }).catch(()=>{});
 }
 function setText(id,text){$(id).textContent=text}
 function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
@@ -312,9 +299,12 @@ function render(r,q){
   $('price').classList.toggle('text',!priced);
   setText('heading',incomplete&&priced?'参考费用 · 细节待确认':'预估费用');
   setText('tier',priced?'第 '+q.tier+' 档 · '+q.score+' / 18 分'+(q.raised?' · 边界上调一档':''):q.large?'超出六档范围':'六档基础价 · ¥15 – ¥40');
+  setText('category',q.missing?'待判断':q.category);
+  $('summary').hidden=!priced;
+  setText('summary',q.reason);
   setText('base',priced?money(q.base_price):q.large?'另议':'待评估');
   setText('rush',money(r.urgent));
-  const included = [r.format==='按需导出'?'成品图':r.format,...r.deliverables.slice(1)].join('、');
+  const included = [r.format==='按需导出'?'成品图':r.format,...q.deliverables.slice(1)].join('、');
   setText('included',included);
   setText('deliveryTitle','交付格式与版式 · '+(r.deliverables.length>1?'已选 '+r.deliverables.length+' 项':included));
   $('scores').hidden=!priced;
@@ -326,7 +316,7 @@ function render(r,q){
     div.append(node('span',['数量','处理','原创','版式','交付','返修与调研'][i]),meter,node('span',v+'/3'));
     $('scoreList').append(div);
   });
-  setText('basis',q.raised?'总分位于档位上限，因原创、源文件或整套交付上调一档。':'按六项总分匹配基础价，加急单独计算。');
+  setText('basis','识别工序 · '+(q.tasks.join('、')||'请确认具体操作')+'。'+q.source+'。');
   setText('rework',q.rework_rule+'新增需求另行报价。');
   $('notice').classList.toggle('good',!q.suggestions.length);
   setText('notice',q.suggestions.join(' ')||'可生成报价单，请在开工前核对需求与费用。');
@@ -355,8 +345,11 @@ function readRecords(){
 function when(time){return new Date(time).toLocaleString('zh-CN',{hour12:false})}
 function makeQuote(r,q,time){
   const lines=[q.large?'【PS 需求单 · 待议价】':'【PS 报价单 · 第 '+q.tier+' 档】',when(time),
-    '项目类型：'+types[r.kind][0],'需求：'+r.description,'细节：'+(r.detailRequirements||'未填写'),
-    '尺寸：'+(r.size||'待确认')+' · 素材 '+r.imageCount+' 张 · '+r.usage];
+    '项目类型：'+q.category,'需求：'+r.description,'细节：'+(r.detailRequirements||'未填写'),
+    '尺寸：'+(r.size||'待确认')+' · 素材 '+q.count+' 张 · '+r.usage];
+  if(q.tasks.length) lines.push('涉及工序：'+q.tasks.join('、'));
+  if(q.conflict) lines.push('原创素材的制作方式需要再次确认。');
+  if(q.rebuild) lines.push('更换品类并同步修改配套文件，按新增全案估价。');
   if(r.styleText) lines.push('风格：'+r.styleText);
   if(r.reference) lines.push('参考：'+r.reference);
   if(r.protect) lines.push('保留：'+r.protect);
@@ -388,9 +381,11 @@ $('brief').addEventListener('submit',async event=>{
   if(q.missing){$('description').focus();return}
   $('submitBtn').disabled=true;
   try{
-    if(CONFIG.useDeepSeek){
-      q=await callDeepSeek(r);
-      if(JSON.stringify(r)!==JSON.stringify(collect()) || (!$('ackRow').hidden&&!$('ack').checked)) return;
+    if(!$('aiRow').hidden && $('semantic').checked && !q.large){
+      setText('submitBtn','正在复核工序…');
+      try{q=await callDeepSeek(r)}
+      catch{q.source='DeepSeek 暂不可用，已采用本地规则'}
+      if(!$('semantic').checked || JSON.stringify(r)!==JSON.stringify(collect()) || (!$('ackRow').hidden&&!$('ack').checked)) return;
       render(r,q);
     }
     const time=new Date().toISOString();
@@ -402,7 +397,7 @@ $('brief').addEventListener('submit',async event=>{
       localStorage.setItem(storeKey,JSON.stringify(list));
       status='已存入本机报价记录，复制后可发给对方确认。';
     }catch{status='浏览器无法保存，请先复制留存。'}
-    showQuote(text,status);
+    showQuote(text,q.source+'。\n'+status);
   }catch{setText('notice','暂时无法生成报价，请稍后重试。')}
   finally{$('submitBtn').disabled=false}
 });
