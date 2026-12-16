@@ -1,271 +1,463 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PS 接单报价判定</title>
+<title>PS 修图报价 · RuiVision</title>
+<meta name="description" content="按图片数量、修图内容和交付要求估算费用，生成可复制的需求与报价单。">
 <style>
-  :root { --green:#489e84; --dark:#102e2a; --bg:#f5f7f4; --line:#d8e2dc; --warn:#b45309; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--dark);
-         font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif; line-height:1.6; }
-  .wrap { max-width:760px; margin:0 auto; padding:32px 20px 60px; }
-  h1 { font-size:24px; margin:0 0 4px; }
-  .sub { color:#667; font-size:13px; margin-bottom:24px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:10px;
-          padding:20px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.03); }
-  .card h2 { font-size:16px; margin:0 0 14px; padding-left:9px; border-left:3px solid var(--green); }
-  label { display:block; font-size:13px; font-weight:600; margin:12px 0 5px; }
-  label .req { color:#c0392b; }
-  textarea, input[type=number], select { width:100%; padding:9px 10px; font-size:14px;
-    border:1px solid var(--line); border-radius:6px; font-family:inherit; background:#fff; }
-  textarea { resize:vertical; min-height:70px; }
-  .hint { font-size:12px; color:#889; margin-top:4px; }
-  .row { display:flex; gap:12px; flex-wrap:wrap; }
-  .row > div { flex:1 1 200px; }
-  .checks { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:6px; }
-  .checks label { margin:0; font-weight:400; font-size:14px; display:flex; align-items:center; gap:4px; }
-  .checks input { width:auto; }
-  .btn { width:100%; margin-top:18px; padding:12px; font-size:16px; font-weight:600;
-    color:#fff; background:var(--green); border:0; border-radius:6px; cursor:pointer; }
-  .btn:hover { background:#3c8570; }
-  .btn:disabled { background:#9ab; cursor:wait; }
-  /* 结果 */
-  #result { display:none; }
-  .pricebar { display:flex; align-items:baseline; gap:12px; margin:4px 0 14px; }
-  .price { font-size:40px; font-weight:700; color:var(--green); }
-  .tier { font-size:15px; color:#667; }
-  .breakdown { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 14px; }
-  .chip { font-size:12px; background:#eef5f1; border:1px solid var(--line);
-          border-radius:14px; padding:3px 9px; }
-  .block { margin-top:12px; }
-  .block b { display:block; font-size:13px; margin-bottom:3px; }
-  .block p { margin:0; font-size:14px; }
-  .warn { background:#fff7ed; border:1px solid #fed7aa; border-radius:6px;
-          padding:10px 12px; color:var(--warn); font-size:13px; }
-  .ok { background:#eef5f1; border:1px solid #bfe0d2; border-radius:6px;
-        padding:10px 12px; font-size:13px; }
-  .archived { font-size:12px; color:#889; margin-top:10px; }
+:root{--ink:#162f2b;--muted:#60716c;--green:#08614f;--line:#dae3df;--mint:#e6f5ed;--paper:#f5f7f4;--amber:#914d0c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "PingFang SC","Microsoft YaHei",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select,summary,input[type=checkbox],input[type=radio]{cursor:pointer}
+button{background:none;border:none;padding:0;font-weight:600}
+button:hover{color:var(--green)}
+:focus-visible{outline:3px solid #5ea996;outline-offset:3px}
+[hidden]{display:none!important}
+svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.container{max-width:1136px;margin:auto;padding:0 32px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+nav,.row,.brand,.action,.option,.line,.topline{display:flex;align-items:center;gap:9px}
+nav,.line,.topline{justify-content:space-between}
+nav{height:70px}
+.brand{font:bold 22px Arial;letter-spacing:-.8px}
+.brand svg{height:32px;width:32px}
+nav .row{gap:28px;font-size:14px}
+.intro{padding:34px 0 25px}
+h1,h2,h3,p,fieldset{margin:0}
+h1{font-size:clamp(28px,3vw,36px);letter-spacing:-.9px;line-height:1.35;margin-bottom:6px}
+.intro p,.note,small{color:var(--muted)}
+.intro p{font-size:15px}
+.layout{display:grid;grid-template-columns:minmax(0,1.78fr) minmax(340px,1fr);align-items:start;gap:24px;padding-bottom:72px}
+.panel,dialog{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 16px #192f2605}
+section{padding:26px 28px}
+section+section{border-top:1px solid var(--line)}
+h2{display:flex;align-items:center;gap:11px;font-size:19px;line-height:1.45}
+.step{font:bold 13px Arial;color:var(--green);border-radius:8px;background:var(--mint);padding:7px 8px}
+.small,.note,small{font-size:13px}
+.link{font-size:13px;color:var(--green);font-weight:500}
+fieldset{padding:0;border:0;min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;align-items:start;margin-top:16px}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px 0}
+.type{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 3px;border:1px solid var(--line);border-radius:10px;font-size:14px;cursor:pointer;font-weight:500}
+.type svg{color:#49655f}
+.type input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0}
+.type:hover{background:#f5faf7}
+.type:has(:checked){border-color:var(--green);box-shadow:0 0 0 .5px var(--green);background:var(--mint);color:var(--green);font-weight:bold}
+.type:has(:checked) svg{color:inherit}
+.type:focus-within{outline:2px solid #6fbca9;outline-offset:2px}
+label,legend{font-size:14px;font-weight:600}
+em{font-style:normal;color:#b14930}
+input:not([type=checkbox],[type=radio]),textarea,select{display:block;width:100%;border:1px solid #cedad4;border-radius:9px;padding:10px 12px;margin-top:6px;background:white;font-size:14px;font-weight:400;min-width:0}
+select{height:45px;padding:0 8px}
+textarea{resize:vertical;min-height:86px}
+textarea::placeholder,input::placeholder{color:#788682}
+textarea:focus,input:focus:not([type=radio],[type=checkbox]),select:focus{border-color:var(--green);outline:3px solid #e3f3ed}
+.detail{display:block;margin-top:18px}
+.note{margin-top:6px}
+.option{font-weight:400;align-items:flex-start;cursor:pointer}
+.option input{accent-color:var(--green);width:16px;height:16px;flex:none;margin:3px 0 0}
+.options{display:flex;gap:10px 19px;flex-wrap:wrap;margin-top:10px}
+details{margin-top:18px}
+summary{font-size:14px;font-weight:600;color:var(--green)}
+details[open]>summary{margin-bottom:14px}
+details .grid{margin-top:14px}
+aside{position:sticky;top:18px;min-width:0}
+.ticket{overflow:hidden}
+.hero{background:#103f36;color:white;position:relative;padding:24px 24px 21px;isolation:isolate}
+.hero .art{position:absolute;width:150px;height:130px;top:10px;right:-6px;z-index:-1}
+.eyebrow{font-size:14px;font-weight:500;color:#ceeadf}
+#price{font:bold 48px/1.25 Arial;letter-spacing:-1.5px;display:block;margin:7px 0 9px}
+#price.text{font:600 26px/60px "Microsoft YaHei",sans-serif;letter-spacing:0}
+#tier{font-size:13px;color:#c2f6ce}
+.receipt{padding:20px 24px 24px}
+.line{font-size:14px;margin-bottom:10px;gap:12px}
+.line span{color:var(--muted)}
+.line strong{font-weight:600;text-align:right}
+.rule{border-top:1px dashed #cfdcd5;margin:16px 0;padding-top:15px;font-size:13px}
+.rule h3{font-size:14px;margin-bottom:5px}
+.rule p{line-height:1.8}
+.notice{background:#fff5e5;color:var(--amber);border-radius:9px;padding:11px 13px;font-size:13px;margin:14px 0;overflow-wrap:anywhere}
+.notice.good{color:var(--green);background:var(--mint)}
+.primary{background:var(--green);border-radius:10px;color:#fff;justify-content:center;display:flex;align-items:center;gap:9px;width:100%;font-size:16px;padding:13px 12px}
+.primary:hover{background:#094a3e;color:#fff}
+.primary:disabled{opacity:.6;cursor:wait}
+#ackRow{font-size:13px;margin-bottom:14px}
+.privacy{margin:13px 8px 0;font-size:12px;display:flex;gap:7px;align-items:flex-start;color:var(--muted)}
+.privacy svg{width:15px;margin-top:1px}
+#scores{font-size:13px}
+#scores summary{font-size:13px;font-weight:500}
+.meter{display:grid;grid-template-columns:74px 1fr 26px;gap:12px;align-items:center;margin-bottom:6px}
+meter{width:100%;accent-color:var(--green)}
+dialog{color:var(--ink);max-width:min(490px,94vw);width:100%;padding:24px;max-height:88dvh}
+dialog::backdrop{background:#0b282476;backdrop-filter:blur(3px)}
+.close{font-size:26px;line-height:1;padding:4px}
+dialog h2{font-size:20px}
+dialog .topline{margin-bottom:16px}
+dialog p{margin-bottom:14px}
+pre{background:var(--paper);padding:16px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:14px;line-height:1.85}
+#archiveList button{width:100%;display:block;text-align:left;border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
+#archiveList small{display:block;font-weight:normal}
+#copyStatus{margin:10px 0 0;color:var(--green)}
+#quick{display:none}
+@media(max-width:900px){
+.container{padding:0 18px}.layout{gap:16px;grid-template-columns:minmax(0,1fr) 305px}section,.receipt,.hero{padding:20px}.type{gap:5px}.hero .art{width:122px}
+}
+@media(max-width:760px){
+nav{height:60px}nav .row{gap:15px;font-size:13px}.brand{font-size:19px;gap:6px}.brand svg{width:27px}.intro{padding:23px 0 18px}.intro p{font-size:13px}
+.layout{display:block;padding-bottom:108px}aside{position:static;margin-top:16px}.panel{border-radius:14px}
+section{padding:20px 17px}.grid{gap:13px 10px}.type{flex-direction:column;gap:4px;font-size:13px;padding:9px 2px}.types{gap:7px;margin:16px 0}
+h2{font-size:17px}.container{padding:0 13px}
+input:not([type=checkbox],[type=radio]),select,textarea{font-size:16px}
+select{font-size:14px}
+#quick{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:12px 20px calc(12px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 -4px 24px #1333260a}
+#quick b{display:block;font-size:20px;line-height:1.3}
+#quick button{width:auto;font-size:14px;padding:11px 20px}
+}
+@media(max-width:360px){nav .action svg{display:none}.grid{grid-template-columns:1fr}}
+@media(max-height:750px){aside{position:static}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>PS 接单报价判定</h1>
-  <div class="sub">填需求 → 自动判档次 / 算价格 / 定返工规则。当前用本地规则判定，接口位置已预留。</div>
-
-  <div class="card">
-    <h2>需求信息</h2>
-
-    <label>需求描述 <span class="req">*</span></label>
-    <textarea id="description" placeholder="例：做一张公众号封面，主题是春天赏花，要清新风格"></textarea>
-
-    <label>细节要求 <span class="req">*</span>（风格 / 尺寸 / 内容 / 配色 / 参考图 / 排版偏好）</label>
-    <textarea id="detailRequirements" placeholder="越具体越好。留空或写“好看就行”，日后以此为由重做将按 100% 基础价收重做费"></textarea>
-    <div class="hint">这一栏会连同提交时间存档，作为日后判定重做责任的凭据。</div>
-
-    <div class="row">
-      <div>
-        <label>图片 / 素材数量</label>
-        <select id="imageCount">
-          <option value="0">1 张</option>
-          <option value="1">2–3 张</option>
-          <option value="2">4–6 张</option>
-          <option value="3">7 张以上</option>
-        </select>
-      </div>
-      <div>
-        <label>预期返修轮次</label>
-        <select id="revisions">
-          <option value="0">0 轮</option>
-          <option value="1">1 轮</option>
-          <option value="2">2 轮</option>
-          <option value="3">3 轮以上</option>
-        </select>
-      </div>
-      <div>
-        <label>加急</label>
-        <select id="urgent">
-          <option value="0">不加急</option>
-          <option value="5">次日内（+5）</option>
-          <option value="10">当天（+10）</option>
-        </select>
-      </div>
-    </div>
-
-    <label style="margin-top:14px">是否需要 GPT 生成原创素材</label>
-    <div class="checks">
-      <label><input type="checkbox" id="needAIGenerate"> 需要 AI 生成</label>
-      <label>生成张数 <input type="number" id="aiCount" value="1" min="0" max="50" style="width:64px"></label>
-      <label><input type="checkbox" id="needResearch"> 需要查资料调研</label>
-    </div>
-
-    <label>交付物</label>
-    <div class="checks" id="deliverables">
-      <label><input type="checkbox" value="成品图" checked> 成品图</label>
-      <label><input type="checkbox" value="PSD源文件"> PSD 源文件</label>
-      <label><input type="checkbox" value="多版本"> 多版本</label>
-      <label><input type="checkbox" value="说明文档"> 说明文档</label>
-      <label><input type="checkbox" value="PPT"> PPT</label>
-    </div>
-
-    <button class="btn" id="submitBtn">估算价格</button>
-  </div>
-
-  <div class="card" id="result">
-    <h2>判定结果</h2>
-    <div class="pricebar">
-      <div class="price" id="rPrice">—</div>
-      <div class="tier" id="rTier"></div>
-    </div>
-    <div class="breakdown" id="rBreakdown"></div>
-    <div class="block"><b>判定理由</b><p id="rReason"></p></div>
-    <div class="block"><b>返工 / 重做规则</b><div id="rRework"></div></div>
-    <div class="block"><b>包含服务</b><p id="rIncluded"></p></div>
-    <div class="block" id="suggestBlock"><b>建议补充</b><p id="rSuggest"></p></div>
-    <div class="archived" id="rArchive"></div>
-  </div>
+<header><nav class="container">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" stroke="none" fill="#08614f"/><path d="M10 26V10h9a6 6 0 0 1 0 12h-4l8 5" stroke="white" stroke-width="3"/><path d="M22 15h7m-3.5-3.5v7" stroke="#afffa6" stroke-width="2.6"/></svg>RuiVision</div>
+<div class="row">
+<button id="guideBtn">收费标准</button>
+<button id="historyBtn" class="action"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2"/></svg>报价记录</button>
+</div></nav></header>
+<main class="container">
+<div class="intro"><h1>PS 修图报价</h1><p>基础价 15–40 元。填好需求，生成可直接发到闲鱼的报价单。</p></div>
+<form class="layout" id="brief">
+<div class="panel">
+<section>
+<div class="topline"><h2><span class="step">01</span>你想做什么？</h2><button type="reset" class="link">重置表单</button></div>
+<fieldset aria-label="项目类型" class="types" id="types"></fieldset>
+<div class="topline"><label for="description">需求描述 <em>*</em></label><button type="button" class="link" id="example">填入示例</button></div>
+<textarea id="description" name="description" maxlength="1200" required rows="3"></textarea>
+<div class="grid">
+<label>素材数量（张）<input id="imageCount" type="number" value="1" min="0" max="9999" required></label>
+<label>成品尺寸<input id="size" placeholder="如 1080×1440" maxlength="60"></label>
 </div>
-
+<label class="detail" for="detailRequirements">细节要求 <small> · 影响重做收费</small></label>
+<textarea id="detailRequirements" maxlength="1600" rows="3"></textarea>
+<p class="note" id="tips"></p>
+<details id="extra"><summary>补充风格、参考图与保留项</summary>
+<div class="grid"><label>风格与配色<input id="styleText" placeholder="如自然、低饱和" maxlength="100"></label>
+<label>参考图<input id="reference" placeholder="如参考闲鱼聊天第 2 张" maxlength="120"></label></div>
+<label class="detail">必须保留 / 不能改<input id="protect" placeholder="如保留原文字体和人物五官" maxlength="200"></label>
+</details>
+</section>
+<section>
+<h2><span class="step">02</span>制作与交付</h2>
+<div class="grid">
+<label>交付时间<select id="urgent"><option value="0">常规 · 协商时间</option><option value="5">次日内 +5 元</option><option value="10">当天 +10 元</option></select></label>
+<label>使用场景<select id="usage"><option>个人使用</option><option>课程作业</option><option>商用推广</option></select></label>
+<label>原创素材<select id="creation"><option value="auto">根据描述判断</option><option value="0">仅用自带素材</option><option value="1">加工现有素材</option><option value="ai">AI 生成素材</option><option value="3">原创标志 / 品牌</option></select></label>
+<label id="aiBox" hidden>AI 生成数量（张）<input id="aiCount" type="number" min="1" max="9999" value="1" required disabled></label>
+<label>预计小改次数<select id="revisions"><option value="0">暂不需要</option><option value="1">1 轮（免费）</option><option value="2">2 轮</option><option value="3">3 轮及以上</option></select></label>
+</div>
+<div class="options"><label class="option"><input id="needResearch" type="checkbox">需要查找资料</label></div>
+<details id="delivery"><summary id="deliveryTitle">交付格式与版式 · 默认单张成品图</summary>
+<fieldset id="deliverables"><legend>在成品图之外，还需要</legend>
+<div class="options">
+<label class="option"><input type="checkbox" value="额外格式">另一种图片格式</label>
+<label class="option"><input type="checkbox" value="PSD源文件">分层 PSD</label>
+<label class="option"><input type="checkbox" value="多版本">多个版本</label>
+<label class="option"><input type="checkbox" value="说明文档">说明文档</label>
+<label class="option"><input type="checkbox" value="PPT">PPT</label>
+</div></fieldset>
+<div class="grid">
+<label>成品格式<select id="format"><option>按需导出</option><option>JPG</option><option>PNG</option><option>PDF</option></select></label>
+<label>版式复杂度<select id="layout"><option value="auto">根据需求判断</option><option value="0">无需排版</option><option value="1">单元素居中</option><option value="2">多区块图文</option><option value="3">整页 / 多页面</option></select></label>
+</div>
+</details>
+</section>
+</div>
+<aside id="preview">
+<div class="panel ticket">
+<div class="hero">
+<svg class="art" viewBox="0 0 160 130" aria-hidden="true">
+<g transform="rotate(13 95 67)" stroke="#85b8a5"><rect x="56" y="24" width="80" height="86" rx="9" fill="#1b5549"/><path d="m58 81 32-29 43 34"/></g>
+<g transform="rotate(-10 78 69)" stroke="none"><rect x="28" y="22" width="92" height="86" rx="9" fill="#d6f4d2"/><rect x="35" y="29" width="78" height="61" rx="5" fill="#89d5b4"/><circle cx="92" cy="46" r="9" fill="#f7ffb5"/><path d="M35 75 59 48 96 90H40Q35 90 35 85" fill="#319575"/><path d="M50 90 86 63Q90 60 94 63L113 78V85Q113 90 108 90" fill="#146a59"/></g>
+<path d="M124 9q2 14 14 16-12 2-14 16-2-14-14-16 12-2 14-16M20 79q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10" fill="#e2ffa5" stroke="none"/>
+</svg>
+<div class="eyebrow" id="heading">预估费用</div>
+<output id="price" class="text" aria-live="polite">待填写</output>
+<div id="tier">六档基础价 · ¥15 – ¥40</div>
+</div>
+<div class="receipt">
+<div class="line"><span>难度基础价</span><strong id="base">待评估</strong></div>
+<div class="line"><span>加急费</span><strong id="rush">¥0</strong></div>
+<div class="line"><span>交付内容</span><strong id="included">成品图</strong></div>
+<details id="scores" hidden><summary id="reason"></summary><div id="scoreList"></div><p id="basis" class="note"></p></details>
+<div class="rule"><h3>后续修改怎么算？</h3>
+<p>含 1 轮小改，之后每轮 +5 元。<br>制作方漏做已约定的要求，免费修正。</p>
+<p id="rework"></p></div>
+<div id="notice" class="notice"></div>
+<label class="option" id="ackRow" hidden><input type="checkbox" id="ack">暂不补充，已知悉因细节缺失导致重做需另付 100% 基础价。</label>
+<button type="submit" class="primary" id="submitBtn">生成报价单 <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+</div></div>
+<p class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg>记录仅保存在当前浏览器。请复制到闲鱼聊天，双方确认后再开工。</p>
+</aside>
+<div id="quick"><div><small>预估费用</small><b id="quickPrice">待填写</b></div><button class="primary" type="button" id="jump">查看报价 ↓</button></div>
+</form>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+<div class="topline"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭" class="close">×</button></div>
+<div id="guide" hidden><p class="small">根据素材数量、处理、原创、版式、交付、返修与调研六项打分。以下为常见示例，实际档次按总分确定。</p>
+<div id="rates"></div>
+<p class="note">分数在档位上限且涉及原创生成、PSD 或整套交付时，上调一档。当天交付加 10 元，次日内加 5 元，档期需确认。</p>
+<p class="note">含 1 轮小改，之后每轮 5 元。已明确细节后改方向加收基础价的 50%，因原先缺失的细节要求重做加收基础价的 100%。新增需求重新报价，未按约定完成的部分免费修正。</p>
+<p class="note">商用授权另议，批量或多套全案需人工报价。请确认有权使用提供的素材。</p></div>
+<div id="history" hidden><p class="note">仅本机可见，清理浏览器数据会丢失记录。</p><div id="archiveList"></div></div>
+<div id="quote" hidden><pre id="quoteText"></pre><p class="note" id="saveStatus"></p><button class="primary" id="copy">复制到剪贴板</button><p class="note" role="status" id="copyStatus"></p></div>
+</dialog>
 <script>
-/* ============ DeepSeek 接入位 ============
-   接接口时：把 useDeepSeek 改为 true，apiUrl 指向你的后端代理。
-   注意：API Key 不要写在这个前端文件里，应由后端保存并转发请求。 */
+// DeepSeek 仅通过后端代理调用。前端预览和返工收费始终由本地规则计算。
 const CONFIG = {
-  useDeepSeek: false,
-  apiUrl: '/api/estimate',
-  systemPrompt: '你是 PS 接单报价判定器。按六维打分(A-F，各0-3分)返回 JSON：tier,base_price,score,breakdown,responsibility,rework_rule,reason,included,suggestions。'
+  useDeepSeek:false, apiUrl:'/api/estimate',
+  systemPrompt:'按 A 数量、B 处理、C 原创、D 版式、E 交付、F 返修与调研各 0–3 分返回 JSON {breakdown:{A,B,C,D,E,F}}。'
 };
-
-const TIERS = [
-  {max:2,  tier:1, price:15}, {max:5,  tier:2, price:20},
-  {max:8,  tier:3, price:25}, {max:11, tier:4, price:30},
-  {max:14, tier:5, price:35}, {max:18, tier:6, price:40}
+const $ = id => document.getElementById(id);
+const types = [
+  ['自动判断',0,0,'M4 20 17 7l-3-3L1 17zM10 8l3 3M5 2v5M2.5 4.5h5M18 14v7m-3.5-3.5h7','把商品照片抠成白底图','去掉桌面杂物，保留杯子原色和自然投影','写清要改哪里、想要的效果，以及哪些地方不能动。'],
+  ['基础修图',1,0,'M6 3v13q0 2 2 2h13M3 6h13q2 0 2 2v13','把证件照的蓝底换成白底','纯白背景，保留发丝，不调整脸型，导出 JPG','说明背景颜色、裁剪范围和要保留的边缘。'],
+  ['人像精修',3,0,'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0M20 2v5m-2.5-2.5h5','精修一张毕业照','淡化黑眼圈和痘印，保留皮肤纹理，不瘦脸','写清修饰部位、修图程度和不能改变的特征。'],
+  ['多图合成',3,0,'m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5','把商品合成到木桌场景里','商品放在画面右侧，光线从左上方照入，包装文字不变','标明每张素材的用途、主体位置、光影方向。'],
+  ['海报排版',2,2,'M5 3h14v18H5zM8 7h8m-4 0v6M8 17h8','做一张春日市集宣传海报','浅绿色底，标题“春日市集”放上方，下方留二维码位置','写明标题文案、色调、信息顺序和留白位置。'],
+  ['网页设计',2,3,'M3 4h18v16H3zM3 9h18M8 9v11M6 6.5h.5','设计一张家乡介绍网页长图','正文宽 1200px，顶部放导航和横幅，下方分景点、美食两栏','写清画布尺寸、内容区宽度、模块顺序和参考要求。']
 ];
-const KW = {
-  B1:['抠图','去背景','白底','透明底','裁剪','改尺寸','格式','调色','去水印','磨皮','换底色'],
-  B2:['换背景','拼图','拼接','套模板','改字','加文字','加边框','海报','封面','名片','简历','排版'],
-  B3:['合成','蒙版','多图融合','场景','光影','精修','调色统一','置入'],
-  C3:['logo','标志','品牌','配色','VI','系列插画','原创','绘制'],
-  D3:['网页','多页面','整页','参考线','网格','长图','画册'],
-  D2:['多区块','文字层级','两栏','三栏'],
-  D1:['居中','单张']
-};
-const has = (text, arr) => arr.some(k => text.includes(k));
-const maxLevel = (text, levels) => { let v=0; for (const [lv,arr] of levels) if (has(text,arr)) v=Math.max(v,lv); return v; };
-
-function collect() {
-  return {
-    description: document.getElementById('description').value.trim(),
-    detailRequirements: document.getElementById('detailRequirements').value.trim(),
-    imageCount: +document.getElementById('imageCount').value,
-    revisions: +document.getElementById('revisions').value,
-    urgent: +document.getElementById('urgent').value,
-    needAIGenerate: document.getElementById('needAIGenerate').checked,
-    aiCount: +document.getElementById('aiCount').value || 0,
-    needResearch: document.getElementById('needResearch').checked,
-    deliverables: [...document.querySelectorAll('#deliverables input:checked')].map(x => x.value)
-  };
+const bands = ['单图基础处理','简单拼合与改字','图文排版','合成与精修','原创视觉设计','整套设计'];
+const fields = ['description','detailRequirements','size','protect','styleText','reference','format','usage','creation','layout'];
+const money = n => '¥' + n;
+const vague = /^(?:帮我|麻烦|请|做|弄|改|修|一下|一张|一个|个|张|图|图片|照片|p|ps|你们?|看着改|看着办|看着弄|看着做|看着来|随便|看你|随心|随意|随你|好看|点|就行|都行|就好|可以|没想好|不知道|不清楚|没有|要求|暂无|无|待定|任意|自由发挥|按你想法|美观|高级|弄得|好一点|一些|给我|[\s，。、！!？?~…])*$/i;
+function isVague(s) {
+  return !s || vague.test(s) || !/[a-z\u4e00-\u9fff]/i.test(s) || /^(.)\1{2,}$/.test(s);
 }
-
-function localEstimate(r) {
-  const d = r.description;
-  const A = r.imageCount;                                   // 1张=0 … 7+=3
-  const B = maxLevel(d, [[1,KW.B1],[2,KW.B2],[3,KW.B3]]);
-  let C = 0;
-  if (r.needAIGenerate) C = r.aiCount >= 2 ? 3 : 2;
-  else if (has(d, KW.C3)) C = has(d,['logo','品牌','VI','配色','系列插画']) ? 3 : 2;
-  const D = maxLevel(d, [[3,KW.D3],[2,KW.D2],[1,KW.D1]]);
-  let E = 1;                                                // 默认成品图
-  if (r.deliverables.includes('PSD源文件')) E = 2;
-  if (r.deliverables.some(x => ['多版本','说明文档','PPT'].includes(x))) E = 3;
-  let F = r.revisions >= 3 ? 3 : (r.revisions === 2 || r.needResearch ? 2 : r.revisions);
-
-  const score = {A,B,C,D,E,F};
-  let total = Object.values(score).reduce((a,b)=>a+b,0);
-  let tierObj = TIERS.find(t => total <= t.max) || TIERS[TIERS.length-1];
-  if ([2,5,8,11,14].includes(total) && (C>=2 || E>=3) && tierObj.tier<6) {
-    tierObj = TIERS[tierObj.tier];                          // 边界上调一档
+function collect(){
+  const r = Object.fromEntries(fields.map(id=>[id,$(id).value.trim()]));
+  r.kind = +$('brief').elements.kind.value;
+  for(const key of ['imageCount','urgent','revisions']) r[key] = +$(key).value;
+  r.needResearch = $('needResearch').checked;
+  r.needAIGenerate = r.creation==='ai';
+  r.aiCount = r.needAIGenerate ? +$('aiCount').value : 0;
+  r.deliverables = ['成品图', ...Array.from(document.querySelectorAll('#deliverables :checked'), el=>el.value)];
+  return r;
+}
+function scoreLocal(r){
+  const text = (r.description+'，'+r.detailRequirements).toLowerCase()
+    .replace(/(?:不用|无需|不需要|不要|不做|不加|不改|保留原)(?:再|做|加|提供|任何|额外|原有的?)?\s*(?:ai生成|ai|生成|品牌|logo|精修|合成|排版|网页|光影|调色|场景|蒙版|插画|改尺寸)/g,'');
+  const count = r.imageCount;
+  const A = count>=7?3:count>=4?2:count>=2?1:0;
+  const B = Math.max(types[r.kind][1],
+    /合成|蒙版|融合|场景|光影|精修|调色统一|置入|换脸|修复老照片|老照片修复/.test(text)?3:
+    /换背景|拼图|拼接|模板|改字|加文字|加边框|海报|封面|名片|简历|排版|网页/.test(text)?2:
+    /抠|扣图|去背景|白底|透明底|裁剪|尺寸|格式|调色|磨皮|换底色|去掉|删除|去除|去痘|改色|换色|美白|修图|去水印/.test(text)?1:0);
+  const C = r.needAIGenerate ? (r.aiCount>=2?3:2) : r.creation!=='auto'? +r.creation:
+    /(?:设计|原创|做|绘制)(?:一[个张])?(?:logo|标志|品牌)|(?:logo|品牌|标志)设计|系列插画|(?:生成|画|绘制)\s*(?:[2-9]|\d{2,}|[两二三四五六七八九十多])\s*张|\bvi\b/.test(text)?3:
+    /画一张|生成.{0,5}(?:图|张|素材)|插画|ai\s*生成|原创|手绘|绘制/.test(text)?2:0;
+  const D = r.layout!=='auto'? +r.layout: Math.max(types[r.kind][2],
+    /网页|多页|整页|参考线|网格|长图|画册/.test(text)?3:
+    /多区块|文字层级|两栏|三栏|海报|图文排版|封面设计/.test(text)?2:/居中/.test(text)?1:0);
+  const E = r.deliverables.some(s=>['多版本','说明文档','PPT'].includes(s))?3:
+    r.deliverables.includes('PSD源文件')?2:r.deliverables.includes('额外格式')?1:0;
+  const F = Math.max(r.revisions,r.needResearch?2:0);
+  return {A,B,C,D,E,F};
+}
+function estimate(r, breakdown=scoreLocal(r)){
+  const score = Object.values(breakdown).reduce((a,b)=>a+b,0);
+  const raised = [2,5,8,11,14].includes(score) && (breakdown.C>=2 || breakdown.E>=2);
+  const tier = Math.min(6,1+Math.floor(score/3)+Number(raised));
+  const base_price = 10+tier*5;
+  const missing = isVague(r.description) || r.description.length<2;
+  const incomplete = isVague(r.detailRequirements) || /^(?:你们?)?(?:看着[办做改弄]|自由发挥|随便|随意|好看就行)[呀吧啊哦哈啦。！!\s]*$/.test(r.detailRequirements) || r.detailRequirements.length<2 ||
+    /^(?:好看|美观|高级|大气|清晰|随便|随意|自然|简单|漂亮|满意|点|一[点些]|就[行好]|[，。\s])+$/.test(r.detailRequirements);
+  const large = r.imageCount+r.aiCount>=50 || /多套品牌|多套全案|多套vi|批量.{0,3}(?:[5-9]\d|\d{3,})张/i.test(r.description);
+  const suggestions=[];
+  if(missing) suggestions.push('请写明要处理的对象和具体操作。');
+  if(incomplete) suggestions.push('请补充细节。'+types[r.kind][6]);
+  if(large) suggestions.push('批量素材或多套设计超出六档范围，请单独议价。');
+  if(!r.size) suggestions.push('建议注明成品尺寸，保持不变可填“原尺寸”。');
+  if(r.usage==='商用推广') suggestions.push('商用授权另议，当前费用不含授权费。');
+  if(r.urgent) suggestions.push('加急需先确认档期。');
+  if(r.revisions>=2) suggestions.push('超出免费轮次的小改按实际发生另收，本次未预收。');
+  const rework_rule = incomplete
+    ? '因未说明的细节导致重做，另收基础价的 100%'+(missing||large?'':'（'+money(base_price)+'）')+'。'
+    : '确认后改方向，另收基础价的 50%'+(missing||large?'':'（'+money(base_price/2)+'）')+'。';
+  return {score,breakdown,tier,raised,base_price,final_price:base_price+r.urgent,missing,large,
+    responsibility:incomplete?'incomplete':'complete',rework_rule,suggestions};
+}
+async function callDeepSeek(input){
+  const res=await fetch(CONFIG.apiUrl,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({system:CONFIG.systemPrompt,input})});
+  if(!res.ok) throw Error('接口暂不可用');
+  const {breakdown}=await res.json();
+  const clean={};
+  for(const k of 'ABCDEF'){
+    const v=breakdown?.[k];
+    if(!Number.isInteger(v)||v<0||v>3) throw Error('接口评分格式有误');
+    clean[k]=v;
   }
-
-  const vague = ['你看着办','随心','好看就行','随便','看着弄','随意'];
-  const detailOk = r.detailRequirements.length >= 8 && !has(r.detailRequirements, vague);
-  const responsibility = detailOk ? 'complete' : 'incomplete';
-  const rework_rule = detailOk
-    ? '细节已填全：含 1 轮小改免费；第 2 轮起 +5 元；方向性修改按 50% 基础价收返工费。'
-    : '细节未填/过于笼统：交付后若因需求不清要求重做，按 100% 基础价收重做费；仍说不清则先补全细节再报价。';
-
-  const reasonParts = [];
-  if (C>=2) reasonParts.push(C>=3 ? '含 GPT 原创生成 / 品牌设计' : '含 1 张原创素材生成');
-  if (B>=3) reasonParts.push('需蒙版合成 / 多图融合'); else if (B===2) reasonParts.push('需排版或模板套用');
-  if (D>=3) reasonParts.push('多页面 / 整套版式');
-  if (E>=3) reasonParts.push('多套交付（源文件+说明/PPT/多版本）');
-  if (!reasonParts.length) reasonParts.push('单图基础处理');
-
-  const suggestions = [];
-  if (!r.description) suggestions.push('补充需求描述');
-  if (!detailOk) suggestions.push('把细节要求填具体（风格/尺寸/内容/配色/参考图）');
-  if (r.revisions>=2) suggestions.push('确认返修轮次是否超过约定次数');
-  if (r.urgent) suggestions.push('加急费 +'+r.urgent+' 元，已计入');
-
-  return {
-    tier: tierObj.tier, base_price: tierObj.price,
-    final_price: tierObj.price + r.urgent,
-    score: total, breakdown: score, responsibility, rework_rule,
-    reason: reasonParts.join('，')+'，总分 '+total+'，判定为第 '+tierObj.tier+' 档。',
-    included: r.deliverables.length ? r.deliverables.join(' / ') : '成品图',
-    suggestions
-  };
+  return estimate(input,clean);
 }
-
-async function callDeepSeek(r) {
-  const res = await fetch(CONFIG.apiUrl, {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({system:CONFIG.systemPrompt, input:r})
+function setText(id,text){$(id).textContent=text}
+function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+function render(r,q){
+  const incomplete=q.responsibility==='incomplete';
+  const priced = !q.missing&&!q.large;
+  const value = q.missing?'待填写':q.large?'单独议价':money(q.final_price);
+  setText('price',value);
+  setText('quickPrice',value);
+  $('price').classList.toggle('text',!priced);
+  setText('heading',incomplete&&priced?'参考费用 · 细节待确认':'预估费用');
+  setText('tier',priced?'第 '+q.tier+' 档 · '+q.score+' / 18 分'+(q.raised?' · 边界上调一档':''):q.large?'超出六档范围':'六档基础价 · ¥15 – ¥40');
+  setText('base',priced?money(q.base_price):q.large?'另议':'待评估');
+  setText('rush',money(r.urgent));
+  const included = [r.format==='按需导出'?'成品图':r.format,...r.deliverables.slice(1)].join('、');
+  setText('included',included);
+  setText('deliveryTitle','交付格式与版式 · '+(r.deliverables.length>1?'已选 '+r.deliverables.length+' 项':included));
+  $('scores').hidden=!priced;
+  setText('reason','查看六项评分明细');
+  $('scoreList').replaceChildren();
+  Object.values(q.breakdown).forEach((v,i)=>{
+    const div=node('div','');div.className='meter';
+    const meter=document.createElement('meter');meter.max=3;meter.value=v;
+    div.append(node('span',['数量','处理','原创','版式','交付','返修与调研'][i]),meter,node('span',v+'/3'));
+    $('scoreList').append(div);
   });
-  if (!res.ok) throw new Error('接口请求失败 '+res.status);
-  return await res.json();   // 期望返回与 localEstimate 相同结构
+  setText('basis',q.raised?'总分位于档位上限，因原创、源文件或整套交付上调一档。':'按六项总分匹配基础价，加急单独计算。');
+  setText('rework',q.rework_rule+'新增需求另行报价。');
+  $('notice').classList.toggle('good',!q.suggestions.length);
+  setText('notice',q.suggestions.join(' ')||'可生成报价单，请在开工前核对需求与费用。');
+  const ask = incomplete&&priced;
+  $('ackRow').hidden=!ask;
+  $('ack').required=ask;
+  if(!ask) $('ack').checked=false;
+  setText('submitBtn',q.large&&!q.missing?'生成议价需求单':q.missing?'填写需求描述':ask&&!$('ack').checked?'补充细节要求':'生成报价单');
 }
-
-async function analyze(r) {
-  return CONFIG.useDeepSeek ? await callDeepSeek(r) : localEstimate(r);
+function refresh(event){
+  if(event?.target!==$('ack')) $('ack').checked=false;
+  $('aiBox').hidden=$('aiCount').disabled=$('creation').value!=='ai';
+  const r=collect(), type=types[r.kind];
+  $('description').placeholder='例如，'+type[4];
+  $('detailRequirements').placeholder=type[5];
+  setText('tips',type[6]);
+  setText('example',r.description||r.detailRequirements?'查看示例':'填入示例');
+  render(r,estimate(r));
 }
-
-function show(r, res) {
-  document.getElementById('rPrice').textContent = res.final_price+' 元';
-  document.getElementById('rTier').textContent = '第 '+res.tier+' 档 · 基础价 '+res.base_price+' 元';
-  const names = {A:'数量',B:'处理',C:'原创',D:'版式',E:'交付',F:'返修'};
-  document.getElementById('rBreakdown').innerHTML =
-    Object.entries(res.breakdown).map(([k,v])=>`<span class="chip">${names[k]} ${v}/3</span>`).join('');
-  document.getElementById('rReason').textContent = res.reason;
-  document.getElementById('rRework').innerHTML =
-    `<div class="${res.responsibility==='incomplete'?'warn':'ok'}">${res.rework_rule}</div>`;
-  document.getElementById('rIncluded').textContent = res.included;
-  const sug = document.getElementById('suggestBlock');
-  if (res.suggestions && res.suggestions.length) {
-    sug.style.display='block';
-    document.getElementById('rSuggest').textContent = res.suggestions.join('；');
-  } else sug.style.display='none';
-
-  // 存档留证（含细节原文与时间）
-  const ts = new Date().toISOString();
-  const archives = JSON.parse(localStorage.getItem('ps_estimates')||'[]');
-  archives.push({time:ts, detailRequirements:r.detailRequirements, result:res});
-  localStorage.setItem('ps_estimates', JSON.stringify(archives));
-  document.getElementById('rArchive').textContent =
-    '本次判定已存档（含细节原文 + 时间 '+ts.slice(0,16).replace('T',' ')+'），共 '+archives.length+' 条。';
-
-  document.getElementById('result').style.display='block';
-  document.getElementById('result').scrollIntoView({behavior:'smooth'});
+const storeKey='ps_estimates';
+function readRecords(){
+  const arr=JSON.parse(localStorage.getItem(storeKey)||'[]');
+  if(!Array.isArray(arr)) throw Error('记录不可用');
+  return arr;
 }
-
-document.getElementById('submitBtn').addEventListener('click', async (e) => {
-  const btn = e.target;
-  const r = collect();
-  btn.disabled = true; btn.textContent = '判定中…';
-  try { show(r, await analyze(r)); }
-  catch (err) { alert('判定失败：'+err.message); }
-  finally { btn.disabled = false; btn.textContent = '估算价格'; }
+function when(time){return new Date(time).toLocaleString('zh-CN',{hour12:false})}
+function makeQuote(r,q,time){
+  const lines=[q.large?'【PS 需求单 · 待议价】':'【PS 报价单 · 第 '+q.tier+' 档】',when(time),
+    '项目类型：'+types[r.kind][0],'需求：'+r.description,'细节：'+(r.detailRequirements||'未填写'),
+    '尺寸：'+(r.size||'待确认')+' · 素材 '+r.imageCount+' 张 · '+r.usage];
+  if(r.styleText) lines.push('风格：'+r.styleText);
+  if(r.reference) lines.push('参考：'+r.reference);
+  if(r.protect) lines.push('保留：'+r.protect);
+  lines.push('制作：'+$('creation').selectedOptions[0].text+(r.aiCount?' '+r.aiCount+' 张':'')+
+    (r.needResearch?'，需查资料':'')+'，版式'+$('layout').selectedOptions[0].text,
+    '交付：'+$('included').textContent+' · '+$('urgent').selectedOptions[0].text,
+    '预计小改：'+$('revisions').selectedOptions[0].text,'');
+  if(q.large) lines.push('批量或多套设计需单独议价。');
+  else lines.push('预估 '+money(q.final_price)+'（基础价 '+money(q.base_price)+' + 加急 '+money(r.urgent)+'）');
+  if(r.usage==='商用推广') lines.push('商用授权另议。');
+  if(q.responsibility==='incomplete') lines.push(q.large?'细节待补充。':'细节待确认，已勾选知悉重做收费。');
+  lines.push('含 1 轮小改，之后每轮 +5 元。',q.rework_rule,'新增需求重新报价，制作方未按约定完成的部分免费修正。','请在闲鱼确认需求、档期与费用后再开工。');
+  return lines.join('\n');
+}
+function openModal(panel,title){
+  for(const id of ['guide','quote','history']) $(id).hidden=id!==panel;
+  setText('modalTitle',title);
+  if(!$('modal').open) $('modal').showModal();
+  $('modal').scrollTop=0;
+}
+function showQuote(text,status){
+  setText('quoteText',text);setText('saveStatus',status);setText('copyStatus','');
+  openModal('quote','需求与报价');
+}
+$('brief').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const r=collect();
+  let q=estimate(r);
+  if(q.missing){$('description').focus();return}
+  $('submitBtn').disabled=true;
+  try{
+    if(CONFIG.useDeepSeek){
+      q=await callDeepSeek(r);
+      if(JSON.stringify(r)!==JSON.stringify(collect()) || (!$('ackRow').hidden&&!$('ack').checked)) return;
+      render(r,q);
+    }
+    const time=new Date().toISOString();
+    const text=makeQuote(r,q,time);
+    let status;
+    try{
+      const list=readRecords();
+      list.push({time,detailRequirements:r.detailRequirements,input:r,result:q,acknowledged:$('ack').checked,text});
+      localStorage.setItem(storeKey,JSON.stringify(list));
+      status='已存入本机报价记录，复制后可发给对方确认。';
+    }catch{status='浏览器无法保存，请先复制留存。'}
+    showQuote(text,status);
+  }catch{setText('notice','暂时无法生成报价，请稍后重试。')}
+  finally{$('submitBtn').disabled=false}
 });
+$('historyBtn').onclick=()=>{
+  const list=$('archiveList');list.replaceChildren();
+  try{
+    for(const item of readRecords().reverse()){
+      const b=node('button',item.input?.description?.slice(0,36)||item.detailRequirements?.slice(0,36)||'未填写细节');
+      b.append(node('small',when(item.time)+' · '+(item.result?.large?'另议':money(item.result?.final_price??item.result?.base_price??'—'))));
+      b.onclick=()=>showQuote(item.text||[when(item.time),item.detailRequirements||'未填写',item.result?.reason,item.result?.rework_rule].join('\n'),'本机历史报价');
+      list.append(b);
+    }
+    if(!list.childElementCount) list.append(node('p','还没有报价记录。'));
+  }catch{list.append(node('p','浏览器记录暂时无法读取。'))}
+  openModal('history','报价记录');
+};
+$('copy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($('quoteText').textContent);
+    setText('copyStatus','已复制，可粘贴到闲鱼。');
+  }catch{
+    const range=document.createRange();range.selectNodeContents($('quoteText'));
+    const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+    setText('copyStatus','请长按或按 Ctrl+C 复制选中的内容。');
+  }
+};
+$('close').onclick=()=>$('modal').close();
+$('guideBtn').onclick=()=>openModal('guide','六档收费标准');
+$('example').onclick=()=>{
+  const r=collect(),type=types[r.kind];
+  if(r.description||r.detailRequirements){
+    showQuote('需求示例：'+type[4]+'\n细节示例：'+type[5],'示例仅供参考，不会替换你的填写内容。');
+    setText('modalTitle','填写示例');
+    return;
+  }
+  $('description').value=type[4];$('detailRequirements').value=type[5];refresh();
+};
+$('jump').onclick=()=>$('preview').scrollIntoView({block:'start'});
+$('ack').addEventListener('invalid',e=>{e.preventDefault();$('detailRequirements').focus();setText('tips','请补充细节，或在报价区勾选已知悉重做收费。')});
+$('brief').addEventListener('input',refresh);
+$('brief').addEventListener('reset',()=>setTimeout(()=>{for(const d of document.querySelectorAll('details'))d.open=false;refresh()},0));
+types.forEach(([name,,,path],index)=>{
+  const label=node('label','');label.className='type';
+  const radio=document.createElement('input');radio.type='radio';radio.name='kind';radio.value=index;radio.defaultChecked=index===0;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);
+  label.append(radio,svg,node('span',name));$('types').append(label);
+  const line=node('div','');line.className='line';line.append(node('span',(index*3)+'–'+(index===5?18:index*3+2)+' 分 · '+bands[index]),node('strong',money(15+index*5)));
+  $('rates').append(line);
+});
+if('IntersectionObserver' in window){
+  new IntersectionObserver(([entry])=>{$('quick').hidden=entry.isIntersecting}).observe($('submitBtn'));
+}
+refresh();
 </script>
 </body>
 </html>
