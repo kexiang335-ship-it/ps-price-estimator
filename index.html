@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PS 接单报价判定</title>
+<style>
+  :root { --green:#489e84; --dark:#102e2a; --bg:#f5f7f4; --line:#d8e2dc; --warn:#b45309; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--dark);
+         font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif; line-height:1.6; }
+  .wrap { max-width:760px; margin:0 auto; padding:32px 20px 60px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .sub { color:#667; font-size:13px; margin-bottom:24px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px;
+          padding:20px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.03); }
+  .card h2 { font-size:16px; margin:0 0 14px; padding-left:9px; border-left:3px solid var(--green); }
+  label { display:block; font-size:13px; font-weight:600; margin:12px 0 5px; }
+  label .req { color:#c0392b; }
+  textarea, input[type=number], select { width:100%; padding:9px 10px; font-size:14px;
+    border:1px solid var(--line); border-radius:6px; font-family:inherit; background:#fff; }
+  textarea { resize:vertical; min-height:70px; }
+  .hint { font-size:12px; color:#889; margin-top:4px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .row > div { flex:1 1 200px; }
+  .checks { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:6px; }
+  .checks label { margin:0; font-weight:400; font-size:14px; display:flex; align-items:center; gap:4px; }
+  .checks input { width:auto; }
+  .btn { width:100%; margin-top:18px; padding:12px; font-size:16px; font-weight:600;
+    color:#fff; background:var(--green); border:0; border-radius:6px; cursor:pointer; }
+  .btn:hover { background:#3c8570; }
+  .btn:disabled { background:#9ab; cursor:wait; }
+  /* 结果 */
+  #result { display:none; }
+  .pricebar { display:flex; align-items:baseline; gap:12px; margin:4px 0 14px; }
+  .price { font-size:40px; font-weight:700; color:var(--green); }
+  .tier { font-size:15px; color:#667; }
+  .breakdown { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 14px; }
+  .chip { font-size:12px; background:#eef5f1; border:1px solid var(--line);
+          border-radius:14px; padding:3px 9px; }
+  .block { margin-top:12px; }
+  .block b { display:block; font-size:13px; margin-bottom:3px; }
+  .block p { margin:0; font-size:14px; }
+  .warn { background:#fff7ed; border:1px solid #fed7aa; border-radius:6px;
+          padding:10px 12px; color:var(--warn); font-size:13px; }
+  .ok { background:#eef5f1; border:1px solid #bfe0d2; border-radius:6px;
+        padding:10px 12px; font-size:13px; }
+  .archived { font-size:12px; color:#889; margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PS 接单报价判定</h1>
+  <div class="sub">填需求 → 自动判档次 / 算价格 / 定返工规则。当前用本地规则判定，接口位置已预留。</div>
+
+  <div class="card">
+    <h2>需求信息</h2>
+
+    <label>需求描述 <span class="req">*</span></label>
+    <textarea id="description" placeholder="例：做一张公众号封面，主题是春天赏花，要清新风格"></textarea>
+
+    <label>细节要求 <span class="req">*</span>（风格 / 尺寸 / 内容 / 配色 / 参考图 / 排版偏好）</label>
+    <textarea id="detailRequirements" placeholder="越具体越好。留空或写“好看就行”，日后以此为由重做将按 100% 基础价收重做费"></textarea>
+    <div class="hint">这一栏会连同提交时间存档，作为日后判定重做责任的凭据。</div>
+
+    <div class="row">
+      <div>
+        <label>图片 / 素材数量</label>
+        <select id="imageCount">
+          <option value="0">1 张</option>
+          <option value="1">2–3 张</option>
+          <option value="2">4–6 张</option>
+          <option value="3">7 张以上</option>
+        </select>
+      </div>
+      <div>
+        <label>预期返修轮次</label>
+        <select id="revisions">
+          <option value="0">0 轮</option>
+          <option value="1">1 轮</option>
+          <option value="2">2 轮</option>
+          <option value="3">3 轮以上</option>
+        </select>
+      </div>
+      <div>
+        <label>加急</label>
+        <select id="urgent">
+          <option value="0">不加急</option>
+          <option value="5">次日内（+5）</option>
+          <option value="10">当天（+10）</option>
+        </select>
+      </div>
+    </div>
+
+    <label style="margin-top:14px">是否需要 GPT 生成原创素材</label>
+    <div class="checks">
+      <label><input type="checkbox" id="needAIGenerate"> 需要 AI 生成</label>
+      <label>生成张数 <input type="number" id="aiCount" value="1" min="0" max="50" style="width:64px"></label>
+      <label><input type="checkbox" id="needResearch"> 需要查资料调研</label>
+    </div>
+
+    <label>交付物</label>
+    <div class="checks" id="deliverables">
+      <label><input type="checkbox" value="成品图" checked> 成品图</label>
+      <label><input type="checkbox" value="PSD源文件"> PSD 源文件</label>
+      <label><input type="checkbox" value="多版本"> 多版本</label>
+      <label><input type="checkbox" value="说明文档"> 说明文档</label>
+      <label><input type="checkbox" value="PPT"> PPT</label>
+    </div>
+
+    <button class="btn" id="submitBtn">估算价格</button>
+  </div>
+
+  <div class="card" id="result">
+    <h2>判定结果</h2>
+    <div class="pricebar">
+      <div class="price" id="rPrice">—</div>
+      <div class="tier" id="rTier"></div>
+    </div>
+    <div class="breakdown" id="rBreakdown"></div>
+    <div class="block"><b>判定理由</b><p id="rReason"></p></div>
+    <div class="block"><b>返工 / 重做规则</b><div id="rRework"></div></div>
+    <div class="block"><b>包含服务</b><p id="rIncluded"></p></div>
+    <div class="block" id="suggestBlock"><b>建议补充</b><p id="rSuggest"></p></div>
+    <div class="archived" id="rArchive"></div>
+  </div>
+</div>
+
+<script>
+/* ============ DeepSeek 接入位 ============
+   接接口时：把 useDeepSeek 改为 true，apiUrl 指向你的后端代理。
+   注意：API Key 不要写在这个前端文件里，应由后端保存并转发请求。 */
+const CONFIG = {
+  useDeepSeek: false,
+  apiUrl: '/api/estimate',
+  systemPrompt: '你是 PS 接单报价判定器。按六维打分(A-F，各0-3分)返回 JSON：tier,base_price,score,breakdown,responsibility,rework_rule,reason,included,suggestions。'
+};
+
+const TIERS = [
+  {max:2,  tier:1, price:15}, {max:5,  tier:2, price:20},
+  {max:8,  tier:3, price:25}, {max:11, tier:4, price:30},
+  {max:14, tier:5, price:35}, {max:18, tier:6, price:40}
+];
+const KW = {
+  B1:['抠图','去背景','白底','透明底','裁剪','改尺寸','格式','调色','去水印','磨皮','换底色'],
+  B2:['换背景','拼图','拼接','套模板','改字','加文字','加边框','海报','封面','名片','简历','排版'],
+  B3:['合成','蒙版','多图融合','场景','光影','精修','调色统一','置入'],
+  C3:['logo','标志','品牌','配色','VI','系列插画','原创','绘制'],
+  D3:['网页','多页面','整页','参考线','网格','长图','画册'],
+  D2:['多区块','文字层级','两栏','三栏'],
+  D1:['居中','单张']
+};
+const has = (text, arr) => arr.some(k => text.includes(k));
+const maxLevel = (text, levels) => { let v=0; for (const [lv,arr] of levels) if (has(text,arr)) v=Math.max(v,lv); return v; };
+
+function collect() {
+  return {
+    description: document.getElementById('description').value.trim(),
+    detailRequirements: document.getElementById('detailRequirements').value.trim(),
+    imageCount: +document.getElementById('imageCount').value,
+    revisions: +document.getElementById('revisions').value,
+    urgent: +document.getElementById('urgent').value,
+    needAIGenerate: document.getElementById('needAIGenerate').checked,
+    aiCount: +document.getElementById('aiCount').value || 0,
+    needResearch: document.getElementById('needResearch').checked,
+    deliverables: [...document.querySelectorAll('#deliverables input:checked')].map(x => x.value)
+  };
+}
+
+function localEstimate(r) {
+  const d = r.description;
+  const A = r.imageCount;                                   // 1张=0 … 7+=3
+  const B = maxLevel(d, [[1,KW.B1],[2,KW.B2],[3,KW.B3]]);
+  let C = 0;
+  if (r.needAIGenerate) C = r.aiCount >= 2 ? 3 : 2;
+  else if (has(d, KW.C3)) C = has(d,['logo','品牌','VI','配色','系列插画']) ? 3 : 2;
+  const D = maxLevel(d, [[3,KW.D3],[2,KW.D2],[1,KW.D1]]);
+  let E = 1;                                                // 默认成品图
+  if (r.deliverables.includes('PSD源文件')) E = 2;
+  if (r.deliverables.some(x => ['多版本','说明文档','PPT'].includes(x))) E = 3;
+  let F = r.revisions >= 3 ? 3 : (r.revisions === 2 || r.needResearch ? 2 : r.revisions);
+
+  const score = {A,B,C,D,E,F};
+  let total = Object.values(score).reduce((a,b)=>a+b,0);
+  let tierObj = TIERS.find(t => total <= t.max) || TIERS[TIERS.length-1];
+  if ([2,5,8,11,14].includes(total) && (C>=2 || E>=3) && tierObj.tier<6) {
+    tierObj = TIERS[tierObj.tier];                          // 边界上调一档
+  }
+
+  const vague = ['你看着办','随心','好看就行','随便','看着弄','随意'];
+  const detailOk = r.detailRequirements.length >= 8 && !has(r.detailRequirements, vague);
+  const responsibility = detailOk ? 'complete' : 'incomplete';
+  const rework_rule = detailOk
+    ? '细节已填全：含 1 轮小改免费；第 2 轮起 +5 元；方向性修改按 50% 基础价收返工费。'
+    : '细节未填/过于笼统：交付后若因需求不清要求重做，按 100% 基础价收重做费；仍说不清则先补全细节再报价。';
+
+  const reasonParts = [];
+  if (C>=2) reasonParts.push(C>=3 ? '含 GPT 原创生成 / 品牌设计' : '含 1 张原创素材生成');
+  if (B>=3) reasonParts.push('需蒙版合成 / 多图融合'); else if (B===2) reasonParts.push('需排版或模板套用');
+  if (D>=3) reasonParts.push('多页面 / 整套版式');
+  if (E>=3) reasonParts.push('多套交付（源文件+说明/PPT/多版本）');
+  if (!reasonParts.length) reasonParts.push('单图基础处理');
+
+  const suggestions = [];
+  if (!r.description) suggestions.push('补充需求描述');
+  if (!detailOk) suggestions.push('把细节要求填具体（风格/尺寸/内容/配色/参考图）');
+  if (r.revisions>=2) suggestions.push('确认返修轮次是否超过约定次数');
+  if (r.urgent) suggestions.push('加急费 +'+r.urgent+' 元，已计入');
+
+  return {
+    tier: tierObj.tier, base_price: tierObj.price,
+    final_price: tierObj.price + r.urgent,
+    score: total, breakdown: score, responsibility, rework_rule,
+    reason: reasonParts.join('，')+'，总分 '+total+'，判定为第 '+tierObj.tier+' 档。',
+    included: r.deliverables.length ? r.deliverables.join(' / ') : '成品图',
+    suggestions
+  };
+}
+
+async function callDeepSeek(r) {
+  const res = await fetch(CONFIG.apiUrl, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({system:CONFIG.systemPrompt, input:r})
+  });
+  if (!res.ok) throw new Error('接口请求失败 '+res.status);
+  return await res.json();   // 期望返回与 localEstimate 相同结构
+}
+
+async function analyze(r) {
+  return CONFIG.useDeepSeek ? await callDeepSeek(r) : localEstimate(r);
+}
+
+function show(r, res) {
+  document.getElementById('rPrice').textContent = res.final_price+' 元';
+  document.getElementById('rTier').textContent = '第 '+res.tier+' 档 · 基础价 '+res.base_price+' 元';
+  const names = {A:'数量',B:'处理',C:'原创',D:'版式',E:'交付',F:'返修'};
+  document.getElementById('rBreakdown').innerHTML =
+    Object.entries(res.breakdown).map(([k,v])=>`<span class="chip">${names[k]} ${v}/3</span>`).join('');
+  document.getElementById('rReason').textContent = res.reason;
+  document.getElementById('rRework').innerHTML =
+    `<div class="${res.responsibility==='incomplete'?'warn':'ok'}">${res.rework_rule}</div>`;
+  document.getElementById('rIncluded').textContent = res.included;
+  const sug = document.getElementById('suggestBlock');
+  if (res.suggestions && res.suggestions.length) {
+    sug.style.display='block';
+    document.getElementById('rSuggest').textContent = res.suggestions.join('；');
+  } else sug.style.display='none';
+
+  // 存档留证（含细节原文与时间）
+  const ts = new Date().toISOString();
+  const archives = JSON.parse(localStorage.getItem('ps_estimates')||'[]');
+  archives.push({time:ts, detailRequirements:r.detailRequirements, result:res});
+  localStorage.setItem('ps_estimates', JSON.stringify(archives));
+  document.getElementById('rArchive').textContent =
+    '本次判定已存档（含细节原文 + 时间 '+ts.slice(0,16).replace('T',' ')+'），共 '+archives.length+' 条。';
+
+  document.getElementById('result').style.display='block';
+  document.getElementById('result').scrollIntoView({behavior:'smooth'});
+}
+
+document.getElementById('submitBtn').addEventListener('click', async (e) => {
+  const btn = e.target;
+  const r = collect();
+  btn.disabled = true; btn.textContent = '判定中…';
+  try { show(r, await analyze(r)); }
+  catch (err) { alert('判定失败：'+err.message); }
+  finally { btn.disabled = false; btn.textContent = '估算价格'; }
+});
+</script>
+</body>
+</html>
