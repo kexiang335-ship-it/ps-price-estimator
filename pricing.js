@@ -34,7 +34,9 @@ const Pricing = (() => {
   }
   function inspect(r, facts=[]){
     const raw=r.description+'，'+r.detailRequirements;
-    const text=positive(raw).replace(/(?:不|无需|不用|不要)(?:做|重新|额外)?(?:ai)?(?:生成|生图|排版|合成|精修|调研|加字|换背景)/g,'');
+    const student=r.usage==='课程作业'||r.usage==='高要求竞赛';
+    const competition=r.usage==='高要求竞赛';
+    const text=positive(raw.replace(/(?:避免|禁止|杜绝)(?:简单)?(?:拼贴|拼图|模板化|套模板|和)+(?:设计)?/g,'')).replace(/(?:不|无需|不用|不要)(?:做|重新|额外)?(?:ai)?(?:生成|生图|排版|合成|精修|调研|加字|换背景)/g,'');
     const found=new Set(Object.keys(patterns).filter(k=>patterns[k].test(text)));
     for(const {tag,evidence} of facts){
       if(Object.hasOwn(tags,tag) && typeof evidence==='string' && evidence.trim().length>=2 &&
@@ -85,10 +87,21 @@ const Pricing = (() => {
     const score=A+B+C+D+E+F;
     const raised=[2,5,8,11,14].includes(score)&&(C>=2||E>=2);
     const fromScore=Math.min(6,1+Math.floor(score/3)+Number(raised));
-    const tier=Math.max(floor,fromScore);
-    const reason=(floor>fromScore||floor===6)?why+'，最低第 '+floor+' 档。':
+    let tier=Math.max(floor,fromScore);
+    let reason=(floor>fromScore||floor===6)?why+'，最低第 '+floor+' 档。':
       raised?'分数位于档位上限，因原创、源文件或整套交付上调一档。':'按六项总分匹配档次。';
-    return {breakdown:{A,B,C,D,E,F},score,tier,raised:raised&&floor<=fromScore,category,reason,
+    // 学生单按实际交付组合分档。课程说明长度、教学目标和关键词数量不单独加价。
+    if(student){
+      const extended=rebuild||supporting>=2||
+        ((has('page')||has('poster')||has('brand'))&&supporting>0&&(C>=2||has('psd')||has('research')))||
+        (C===3&&(D>=2||B===3))||(A===3&&B===3&&D>=2);
+      const standard=B>=2||C>=2||D>=2||E>=2||A>=2||F>=2||has('resize')||has('replace');
+      tier=competition?4:extended?3:standard?2:1;
+      reason=competition?'已选高要求竞赛，按参赛作品定价。':
+        extended?'课程作品包含多项配套交付或复杂制作，按综合作业计价。':
+        standard?'排版、合成或分层交付按常规作业计价。':'基础修图按简单作业计价。';
+    }
+    return {student,competition,breakdown:{A,B,C,D,E,F},score,tier,raised:!student&&raised&&floor<=fromScore,category,reason,
       large:count+r.aiCount>=50||has('batch'),deliverables,conflict,rebuild,suite,
       tasks:[...found].map(k=>tags[k]),count};
   }

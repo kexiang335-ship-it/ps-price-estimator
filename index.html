@@ -117,6 +117,37 @@ select{font-size:14px}
 }
 @media(max-width:360px){nav .action svg{display:none}.grid{grid-template-columns:1fr}}
 @media(max-height:750px){aside{position:static}}
+
+#track{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
+#track .type{flex-direction:row;text-align:left;padding:16px 18px;justify-content:flex-start;background:white;gap:14px;border-radius:14px}
+#track .type:has(:checked){background:#e1f4e9;border-color:var(--green)}
+#track svg{width:28px;height:28px}
+#track b{display:block;font-size:17px;line-height:1.5}
+#track small{display:block;font-weight:400;font-size:13px}
+#track i{width:17px;height:17px;border:1px solid #bfccc5;border-radius:50%;margin-left:auto;flex:none}
+#track :checked~i{border:5px solid var(--green);background:#fff}
+#quoteImage{display:block;width:100%;border-radius:12px;border:1px solid var(--line);margin:0 auto 12px}
+#imageActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+#imageActions .primary{font-size:14px;padding:11px 0}
+#download{text-decoration:none}
+#quote .secondary{border:1px solid #a1baaf;border-radius:10px;font-size:14px;color:var(--green);padding:10px 0;width:100%}
+#quoteText{max-height:42vh;overflow:auto}
+#quoteBody{margin:14px 0}
+#length{white-space:nowrap}
+#previewCaption{font-size:13px;font-weight:500;color:var(--muted)}
+#studentRates{padding:14px;background:var(--mint);border-radius:10px;margin:8px 0 14px}
+#studentRates p{margin:0}
+#imageTitle{font-size:14px;margin-bottom:10px}
+@media(max-width:650px){
+#track{gap:8px;margin-bottom:12px}
+#track .type{gap:4px;padding:11px 10px}
+#track b{font-size:15px}#track small{font-size:11px}
+@media(max-width:360px){#track i{display:none}#track small{font-size:10px}#lengthHint,#length{font-size:11px}}
+#track svg{display:none}
+#track i{width:14px;height:14px}
+#track :checked~i{border-width:4px}
+dialog{padding:15px}
+}
 </style>
 </head>
 <body>
@@ -127,14 +158,23 @@ select{font-size:14px}
 <button id="historyBtn" class="action"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2"/></svg>报价记录</button>
 </div></nav></header>
 <main class="container">
-<div class="intro"><h1>PS 修图报价</h1><p>基础价 15–40 元。填好需求，生成可直接发到闲鱼的报价单。</p></div>
+<div class="intro"><h1>PS 修图报价</h1><p>选择报价类型，填好需求，即可生成图片报价单。</p></div>
+<fieldset id="track" aria-label="报价类型">
+<label class="type"><input type="radio" name="track" form="brief" value="regular" checked>
+<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="15" rx="3"/><path d="M8 6V3h8v3M2 11q10 5 20 0M12 12v4"/></svg>
+<span><b>普通报价</b><small>个人及商用 · 15–40 元</small></span><i></i></label>
+<label class="type"><input type="radio" name="track" form="brief" value="student">
+<svg viewBox="0 0 24 24"><path d="m1 9 11-5 11 5-11 5zM5 11v6q7 5 14 0v-6M22 10v7"/></svg>
+<span><b>学生报价</b><small>作业 ¥15–25 · 竞赛 ¥30</small></span><i></i></label>
+</fieldset>
 <form class="layout" id="brief">
 <div class="panel">
 <section>
 <div class="topline"><h2><span class="step">01</span>你想做什么？</h2><button type="reset" class="link">重置表单</button></div>
 <fieldset aria-label="项目类型" class="types" id="types"></fieldset>
 <div class="topline"><label for="description">需求描述 <em>*</em></label><button type="button" class="link" id="example">填入示例</button></div>
-<textarea id="description" name="description" maxlength="1200" required rows="3"></textarea>
+<textarea id="description" name="description" maxlength="12000" required rows="3"></textarea>
+<div class="topline"><span id="lengthHint" class="note">可粘贴任务书，图片展示摘要。</span><small id="length">0 / 12000</small></div>
 <div class="grid">
 <label>素材数量（张）<input id="imageCount" type="number" value="1" min="0" max="9999" required></label>
 <label>成品尺寸<input id="size" placeholder="如 1080×1440" maxlength="60"></label>
@@ -152,7 +192,7 @@ select{font-size:14px}
 <h2><span class="step">02</span>制作与交付</h2>
 <div class="grid">
 <label>交付时间<select id="urgent"><option value="0">常规 · 协商时间</option><option value="5">次日内 +5 元</option><option value="10">当天 +10 元</option></select></label>
-<label>使用场景<select id="usage"><option>个人使用</option><option>课程作业</option><option>商用推广</option></select></label>
+<label>使用场景<select id="usage"><option>个人使用</option><option>课程作业</option><option>高要求竞赛</option><option>商用推广</option></select></label>
 <label>原创素材<select id="creation"><option value="auto">根据描述判断</option><option value="0">仅用自带素材</option><option value="1">加工现有素材</option><option value="ai">AI 生成素材</option><option value="3">原创标志 / 品牌</option></select></label>
 <label id="aiBox" hidden>AI 生成数量（张）<input id="aiCount" type="number" min="1" max="9999" value="1" required disabled></label>
 <label>预计小改次数<select id="revisions"><option value="0">暂不需要</option><option value="1">1 轮（免费）</option><option value="2">2 轮</option><option value="3">3 轮及以上</option></select></label>
@@ -209,15 +249,25 @@ select{font-size:14px}
 </main>
 <dialog id="modal" aria-labelledby="modalTitle">
 <div class="topline"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭" class="close">×</button></div>
-<div id="guide" hidden><p class="small">根据素材数量、处理、原创、版式、交付、返修与调研六项打分。以下为常见示例，总分对应建议档，整页重排至少 30 元，原创系列配合设计至少 35 元。全套设计、换主题且重做素材与配套文件按 40 元起评估。</p>
+<div id="guide" hidden><h3>学生报价</h3><div id="studentRates"><p class="small">基础处理 15 元，常规排版或合成 20 元，复杂设计或配套多项交付 25 元。高要求竞赛 30 元。加急和返工另计。</p></div><h3>普通报价</h3><p class="small">根据素材数量、处理、原创、版式、交付、返修与调研六项打分。以下为常见示例，总分对应建议档，整页重排至少 30 元，原创系列配合设计至少 35 元。全套设计、换主题且重做素材与配套文件按 40 元起评估。</p>
 <div id="rates"></div>
 <p class="note">分数在档位上限且涉及原创生成、PSD 或整套交付时，上调一档。当天交付加 10 元，次日内加 5 元，档期需确认。</p>
 <p class="note">含 1 轮小改，之后每轮 5 元。已明确细节后改方向加收基础价的 50%，因原先缺失的细节要求重做加收基础价的 100%。新增需求重新报价，未按约定完成的部分免费修正。</p>
 <p class="note">商用授权另议，批量或多套全案需人工报价。请确认有权使用提供的素材。</p></div>
 <div id="history" hidden><p class="note">仅本机可见，清理浏览器数据会丢失记录。</p><div id="archiveList"></div></div>
-<div id="quote" hidden><pre id="quoteText"></pre><p class="note" id="saveStatus"></p><button class="primary" id="copy">复制到剪贴板</button><p class="note" role="status" id="copyStatus"></p></div>
+<div id="quote" hidden>
+<div id="imagePanel">
+<img id="quoteImage" alt="报价单图片预览，可长按保存">
+<div id="imageActions"><a id="download" class="primary" download="PS报价单.png">保存 PNG 图片</a><button class="secondary" id="copyImage">复制图片</button></div>
+<label id="previewCaption">图片标题（可编辑）<input id="imageTitle" maxlength="36" placeholder="输入项目名称"></label>
+</div>
+<p class="note" id="saveStatus"></p>
+<details id="quoteBody"><summary>完整文字报价单</summary><pre id="quoteText"></pre></details>
+<button class="secondary" id="copy">复制完整文字</button><p class="note" role="status" id="copyStatus"></p>
+</div>
 </dialog>
 <script src="pricing.js"></script>
+<script src="receipt.js"></script>
 <script>
 const apiUrl='/api/estimate';
 const $ = id => document.getElementById(id);
@@ -280,7 +330,7 @@ async function callDeepSeek(r){
   const {facts}=await res.json();
   if(!Array.isArray(facts))throw Error();
   const q=estimate(r,facts);
-  q.source='DeepSeek 复核 + 六档规则';
+  q.source='DeepSeek 复核 + '+(q.student?'学生规则':'六档规则');
   return q;
 }
 if(location.protocol==='https:'||location.protocol==='http:'){
@@ -298,7 +348,8 @@ function render(r,q){
   setText('quickPrice',value);
   $('price').classList.toggle('text',!priced);
   setText('heading',incomplete&&priced?'参考费用 · 细节待确认':'预估费用');
-  setText('tier',priced?'第 '+q.tier+' 档 · '+q.score+' / 18 分'+(q.raised?' · 边界上调一档':''):q.large?'超出六档范围':'六档基础价 · ¥15 – ¥40');
+  const band=q.student?'学生报价 · '+['','基础作业','常规作业','综合作业','高要求竞赛'][q.tier]:'普通报价 · 第 '+q.tier+' 档 · '+q.score+' / 18 分'+(q.raised?' · 边界上调一档':'');
+  setText('tier',q.large?'超出常规范围':priced?band:q.competition?'学生竞赛 · ¥30':q.student?'课程作业 · ¥15 – ¥25':'普通报价 · ¥15 – ¥40');
   setText('category',q.missing?'待判断':q.category);
   $('summary').hidden=!priced;
   setText('summary',q.reason);
@@ -308,7 +359,7 @@ function render(r,q){
   setText('included',included);
   setText('deliveryTitle','交付格式与版式 · '+(r.deliverables.length>1?'已选 '+r.deliverables.length+' 项':included));
   $('scores').hidden=!priced;
-  setText('reason','查看六项评分明细');
+  setText('reason',q.student?'查看工作量明细（不按普通档计价）':'查看六项评分明细');
   $('scoreList').replaceChildren();
   Object.values(q.breakdown).forEach((v,i)=>{
     const div=node('div','');div.className='meter';
@@ -330,12 +381,21 @@ function refresh(event){
   if(event?.target!==$('ack')) $('ack').checked=false;
   $('aiBox').hidden=$('aiCount').disabled=$('creation').value!=='ai';
   const r=collect(), type=types[r.kind];
+  const track=['课程作业','高要求竞赛'].includes(r.usage)?'student':'regular';
+  document.querySelector('input[name=track][value='+track+']').checked=true;
+  const size=$('description').value.length;
+  setText('length',size+' / 12000');
+  setText('lengthHint',size>=12000?'已达字数上限，请检查原文末尾。':'可粘贴任务书，图片展示摘要。');
   $('description').placeholder='例如，'+type[4];
   $('detailRequirements').placeholder=type[5];
   setText('tips',type[6]);
   setText('example',r.description||r.detailRequirements?'查看示例':'填入示例');
   render(r,estimate(r));
 }
+$('track').addEventListener('change',event=>{
+  $('usage').value=event.target.value==='student'?'课程作业':'个人使用';
+  refresh();
+});
 const storeKey='ps_estimates';
 function readRecords(){
   const arr=JSON.parse(localStorage.getItem(storeKey)||'[]');
@@ -344,7 +404,7 @@ function readRecords(){
 }
 function when(time){return new Date(time).toLocaleString('zh-CN',{hour12:false})}
 function makeQuote(r,q,time){
-  const lines=[q.large?'【PS 需求单 · 待议价】':'【PS 报价单 · 第 '+q.tier+' 档】',when(time),
+  const lines=[q.large?'【PS 需求单 · 待议价】':'【PS '+(q.student?'学生':'普通')+'报价单 · 第 '+q.tier+' 档】',when(time),
     '项目类型：'+q.category,'需求：'+r.description,'细节：'+(r.detailRequirements||'未填写'),
     '尺寸：'+(r.size||'待确认')+' · 素材 '+q.count+' 张 · '+r.usage];
   if(q.tasks.length) lines.push('涉及工序：'+q.tasks.join('、'));
@@ -370,7 +430,20 @@ function openModal(panel,title){
   if(!$('modal').open) $('modal').showModal();
   $('modal').scrollTop=0;
 }
-function showQuote(text,status){
+function showQuote(text,status,item){
+  $('quoteBody').open=!item?.input;
+  $('imagePanel').hidden=true;
+  if(item?.input && item.result?.deliverables){
+    try{
+      Receipt.preview(item,title=>{
+        try{
+          const list=readRecords(), saved=list.find(x=>x.time===item.time);
+          if(saved){saved.imageTitle=title;localStorage.setItem(storeKey,JSON.stringify(list))}
+        }catch{setText('saveStatus','图片标题仅本次生效。')}
+      });
+      $('imagePanel').hidden=false;
+    }catch{status+=' 图片生成失败，可复制文字报价单。'}
+  }else if(item){$('quoteBody').open=true}
   setText('quoteText',text);setText('saveStatus',status);setText('copyStatus','');
   openModal('quote','需求与报价');
 }
@@ -397,7 +470,7 @@ $('brief').addEventListener('submit',async event=>{
       localStorage.setItem(storeKey,JSON.stringify(list));
       status='已存入本机报价记录，复制后可发给对方确认。';
     }catch{status='浏览器无法保存，请先复制留存。'}
-    showQuote(text,q.source+'。\n'+status);
+    showQuote(text,q.source+'。\n'+status,{input:r,result:q,time});
   }catch{setText('notice','暂时无法生成报价，请稍后重试。')}
   finally{$('submitBtn').disabled=false}
 });
@@ -407,7 +480,7 @@ $('historyBtn').onclick=()=>{
     for(const item of readRecords().reverse()){
       const b=node('button',item.input?.description?.slice(0,36)||item.detailRequirements?.slice(0,36)||'未填写细节');
       b.append(node('small',when(item.time)+' · '+(item.result?.large?'另议':money(item.result?.final_price??item.result?.base_price??'—'))));
-      b.onclick=()=>showQuote(item.text||[when(item.time),item.detailRequirements||'未填写',item.result?.reason,item.result?.rework_rule].join('\n'),'本机历史报价');
+      b.onclick=()=>showQuote(item.text||[when(item.time),item.detailRequirements||'未填写',item.result?.reason,item.result?.rework_rule].join('\n'),'本机历史报价',item);
       list.append(b);
     }
     if(!list.childElementCount) list.append(node('p','还没有报价记录。'));
@@ -415,6 +488,7 @@ $('historyBtn').onclick=()=>{
   openModal('history','报价记录');
 };
 $('copy').onclick=async()=>{
+  $('quoteBody').open=true;
   try{
     await navigator.clipboard.writeText($('quoteText').textContent);
     setText('copyStatus','已复制，可粘贴到闲鱼。');

@@ -43,10 +43,11 @@ test('API configuration, prompt isolation, validation, fallback',async t=>{
   delete process.env.DEEPSEEK_API_KEY;
   assert.equal((await run('GET')).info.available,false);
   assert.equal((await run()).code,503);
+  global.fetch=async()=>{throw Error('external calls disabled in tests')};
   process.env.DEEPSEEK_API_KEY='test-only';
   assert.equal((await run('GET')).info.available,true);
   assert.equal((await run('PUT')).code,405);
-  assert.equal((await run('POST',{...body,description:'x'.repeat(1201)})).code,400);
+  assert.equal((await run('POST',{...body,description:'x'.repeat(12001)})).code,400);
   const fact={tag:'basic',evidence:'白底抠图'};
   let output=JSON.stringify({facts:[fact],price:1});
   global.fetch=async (url,options)=>{
@@ -60,4 +61,26 @@ test('API configuration, prompt isolation, validation, fallback',async t=>{
   }
   global.fetch=async()=>{throw Error('offline')};
   assert.equal((await run()).code,502);
+});
+test('学生价按交付组合独立定档，竞赛需主动选择',()=>{
+  const student={usage:'课程作业'};
+  const course=(text,opts={})=>price(text,{...student,...opts});
+  assert.equal(course('裁剪白底图').tier,1);
+  assert.equal(course('课堂练习，单图抠图，交PSD').tier,2);
+  assert.equal(course('农产品推广网页首页，导航栏、主视觉和页脚').tier,2);
+  assert.equal(course('设计一张海报').tier,2);
+  assert.equal(course('普通课堂海报，无需参加比赛').tier,2);
+  const desc='本次课程设计以学生家乡的特色农产品为主题，运用生成式人工智能，Photoshop 抠图合成，设计一个农产品宣传网页首页。鼓励原创图标，避免简单拼贴和模板化设计。';
+  const opts={kind:3,detailRequirements:'商品放在画面右侧，光线从左上方照入，包装文字不变',imageCount:1,
+    needAIGenerate:true,aiCount:1,creation:'ai',needResearch:true,revisions:1,
+    deliverables:['成品图','PSD源文件','多版本','制作过程或提示词','PPT']};
+  const result=course(desc,opts);
+  assert.equal(result.tier,3);
+  assert.equal(result.raised,false);
+  assert(!result.tasks.includes('套版或拼图'));
+  assert.equal(course(desc.repeat(50),opts).tier,3);
+  assert.equal(price(desc,{...opts,usage:'高要求竞赛'}).tier,4);
+  assert.equal(price(desc,{...opts,usage:'商用推广'}).tier,6);
+  assert.equal(course('批量抠图', {imageCount:50}).large,true);
+  assert.equal(price('四张插画',{...student},[{tag:'series',evidence:'四张插画'}]).tier,2);
 });
