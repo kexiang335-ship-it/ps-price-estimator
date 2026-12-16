@@ -149,6 +149,7 @@ select{font-size:14px}
 dialog{padding:15px}
 }
 </style>
+<link rel="stylesheet" href="attachments.css">
 </head>
 <body>
 <header><nav class="container">
@@ -172,12 +173,22 @@ dialog{padding:15px}
 <section>
 <div class="topline"><h2><span class="step">01</span>你想做什么？</h2><button type="reset" class="link">重置表单</button></div>
 <fieldset aria-label="项目类型" class="types" id="types"></fieldset>
+<div id="attachments"></div>
 <div class="topline"><label for="description">需求描述 <em>*</em></label><button type="button" class="link" id="example">填入示例</button></div>
 <textarea id="description" name="description" maxlength="12000" required rows="3"></textarea>
 <div class="topline"><span id="lengthHint" class="note">可粘贴任务书，图片展示摘要。</span><small id="length">0 / 12000</small></div>
 <div class="grid">
 <label>素材数量（张）<input id="imageCount" type="number" value="1" min="0" max="9999" required></label>
 <label>成品尺寸<input id="size" placeholder="如 1080×1440" maxlength="60"></label>
+</div>
+<div id="regularFields">
+<div class="grid">
+<label>具体服务<select id="service"><option value="">从描述自动识别</option></select></label>
+<label>成品数量（张）<input type="number" id="outputs" placeholder="默认 1 张，可自动识别换色数" min="1" max="9999"></label>
+<label id="peopleRow" hidden>需精修的人数<input type="number" id="people" placeholder="默认 1 人" min="1" max="999"></label>
+<label id="modeRow" hidden>多张成品的区别<select id="outputMode"><option value="variant">同版换色 / 改尺寸</option><option value="independent">每张单独设计或精修</option></select></label>
+</div>
+<p class="note" id="serviceTip"></p>
 </div>
 <label class="detail" for="detailRequirements">细节要求 <small> · 影响重做收费</small></label>
 <textarea id="detailRequirements" maxlength="1600" rows="3"></textarea>
@@ -251,6 +262,7 @@ dialog{padding:15px}
 <div class="topline"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭" class="close">×</button></div>
 <div id="guide" hidden><h3>学生报价</h3><div id="studentRates"><p class="small">基础处理 15 元，常规排版或合成 20 元，复杂设计或配套多项交付 25 元。高要求竞赛 30 元。加急和返工另计。</p></div><h3>普通报价</h3><p class="small">根据素材数量、处理、原创、版式、交付、返修与调研六项打分。以下为常见示例，总分对应建议档，整页重排至少 30 元，原创系列配合设计至少 35 元。全套设计、换主题且重做素材与配套文件按 40 元起评估。</p>
 <div id="rates"></div>
+<p class="note">普通单按具体服务与评分中较高的档次起算。人像精修每多 1 人加 5 元，同版换色或改尺寸每多 1 张加 5 元。多张独立设计、超过 40 元或整套电商项目先议价。基础价不含加急。</p>
 <p class="note">分数在档位上限且涉及原创生成、PSD 或整套交付时，上调一档。当天交付加 10 元，次日内加 5 元，档期需确认。</p>
 <p class="note">含 1 轮小改，之后每轮 5 元。已明确细节后改方向加收基础价的 50%，因原先缺失的细节要求重做加收基础价的 100%。新增需求重新报价，未按约定完成的部分免费修正。</p>
 <p class="note">商用授权另议，批量或多套全案需人工报价。请确认有权使用提供的素材。</p></div>
@@ -290,6 +302,12 @@ function collect(){
   const r = Object.fromEntries(fields.map(id=>[id,$(id).value.trim()]));
   r.kind = +$('brief').elements.kind.value;
   for(const key of ['imageCount','urgent','revisions']) r[key] = +$(key).value;
+  if(!['课程作业','高要求竞赛'].includes(r.usage)){
+    r.service=$('service').value;
+    r.people=$('people').value;
+    r.outputs=$('outputs').value;
+    r.outputMode=$('outputMode').value;
+  }
   r.needResearch = $('needResearch').checked;
   r.needAIGenerate = r.creation==='ai';
   r.aiCount = r.needAIGenerate ? +$('aiCount').value : 0;
@@ -304,14 +322,15 @@ function estimate(r,facts=[]){
   const incomplete = isVague(r.detailRequirements) || /^(?:你们?)?(?:看着[办做改弄]|自由发挥|随便|随意|好看就行)[呀吧啊哦哈啦。！!\s]*$/.test(r.detailRequirements) || r.detailRequirements.length<2 ||
     /^(?:好看|美观|高级|大气|清晰|随便|随意|自然|简单|漂亮|满意|点|一[点些]|就[行好]|[，。\s])+$/.test(r.detailRequirements);
   const suggestions=[];
+  if(analysis.ordinary?.hint&&!r.detailRequirements) suggestions.push(analysis.ordinary.hint);
   if(analysis.rebuild) suggestions.push('更换品类还需同步修改配套文件，请确认涉及的全部内容。');
   if(analysis.conflict) suggestions.push('文字与原创选项不一致，暂按所选素材方式估价，请核对。');
   if(analysis.count!==r.imageCount) suggestions.push('已按描述中的 '+analysis.count+' 张素材预估，请核对数量。');
   if(analysis.breakdown.D===3 && !r.size) suggestions.push('请确认画布宽高、正文宽度及是否需要长版。');
   if(analysis.deliverables.includes('制作过程或提示词')) suggestions.push('请列明需要的过程截图、原图或提示词。');
-  if(missing) suggestions.push('请写明要处理的对象和具体操作。');
+  if(missing) suggestions.push('写下想改的地方，或先添加附件并确认需求。');
   if(incomplete) suggestions.push('请补充细节。'+types[r.kind][6]);
-  if(large) suggestions.push('批量素材或多套设计超出六档范围，请单独议价。');
+  if(large) suggestions.push(analysis.ordinary?.manual?analysis.reason:'批量素材或多套设计超出六档范围，请单独议价。');
   if(!r.size && analysis.breakdown.D!==3) suggestions.push('建议注明成品尺寸，保持不变可填“原尺寸”。');
   if(r.usage==='商用推广') suggestions.push('商用授权另议，当前费用不含授权费。');
   if(r.urgent) suggestions.push('加急需先确认档期。');
@@ -342,6 +361,12 @@ function setText(id,text){$(id).textContent=text}
 function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
 function render(r,q){
   const incomplete=q.responsibility==='incomplete';
+  $('regularFields').hidden=q.student;
+  $('peopleRow').hidden=q.ordinary?.key!=='portrait';
+  $('modeRow').hidden=q.student||!(+r.outputs>1);
+  $('outputs').disabled=q.student;
+  $('people').disabled=$('peopleRow').hidden;
+  setText('serviceTip',q.ordinary?.hint||'素材是提供的原图，成品是最终交付的图片。同版每多一个颜色或尺寸加 5 元。');
   const priced = !q.missing&&!q.large;
   const value = q.missing?'待填写':q.large?'单独议价':money(q.final_price);
   setText('price',value);
@@ -407,6 +432,7 @@ function makeQuote(r,q,time){
   const lines=[q.large?'【PS 需求单 · 待议价】':'【PS '+(q.student?'学生':'普通')+'报价单 · 第 '+q.tier+' 档】',when(time),
     '项目类型：'+q.category,'需求：'+r.description,'细节：'+(r.detailRequirements||'未填写'),
     '尺寸：'+(r.size||'待确认')+' · 素材 '+q.count+' 张 · '+r.usage];
+  if(q.ordinary?.summary)lines.push('服务范围：'+q.ordinary.summary);
   if(q.tasks.length) lines.push('涉及工序：'+q.tasks.join('、'));
   if(q.conflict) lines.push('原创素材的制作方式需要再次确认。');
   if(q.rebuild) lines.push('更换品类并同步修改配套文件，按新增全案估价。');
@@ -417,7 +443,7 @@ function makeQuote(r,q,time){
     (r.needResearch?'，需查资料':'')+'，版式'+$('layout').selectedOptions[0].text,
     '交付：'+$('included').textContent+' · '+$('urgent').selectedOptions[0].text,
     '预计小改：'+$('revisions').selectedOptions[0].text,'');
-  if(q.large) lines.push('批量或多套设计需单独议价。');
+  if(q.large) lines.push(q.ordinary?.manual?q.reason:'批量或多套设计需单独议价。');
   else lines.push('预估 '+money(q.final_price)+'（基础价 '+money(q.base_price)+' + 加急 '+money(r.urgent)+'）');
   if(r.usage==='商用推广') lines.push('商用授权另议。');
   if(q.responsibility==='incomplete') lines.push(q.large?'细节待补充。':'细节待确认，已勾选知悉重做收费。');
@@ -513,6 +539,7 @@ $('jump').onclick=()=>$('preview').scrollIntoView({block:'start'});
 $('ack').addEventListener('invalid',e=>{e.preventDefault();$('detailRequirements').focus();setText('tips','请补充细节，或在报价区勾选已知悉重做收费。')});
 $('brief').addEventListener('input',refresh);
 $('brief').addEventListener('reset',()=>setTimeout(()=>{for(const d of document.querySelectorAll('details'))d.open=false;refresh()},0));
+for(const [k,[label]] of Object.entries(Pricing.services)) $('service').add(new Option(label,k));
 types.forEach(([name,,,path],index)=>{
   const label=node('label','');label.className='type';
   const radio=document.createElement('input');radio.type='radio';radio.name='kind';radio.value=index;radio.defaultChecked=index===0;
@@ -528,5 +555,6 @@ if('IntersectionObserver' in window){
 }
 refresh();
 </script>
+<script src="attachments.js"></script>
 </body>
 </html>

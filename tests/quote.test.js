@@ -84,3 +84,20 @@ test('学生价按交付组合独立定档，竞赛需主动选择',()=>{
   assert.equal(course('批量抠图', {imageCount:50}).large,true);
   assert.equal(price('四张插画',{...student},[{tag:'series',evidence:'四张插画'}]).tier,2);
 });
+test('普通单分清原图数、同版衍生数量、精修人数，学生单不继承这些参数',()=>{
+  const amount=(s,r={})=>price(s,r).tier*5+10;
+  assert.equal(amount('同款商品换色出三种颜色'),25);
+  assert.equal(amount('双人人像精修'),30);
+  assert.equal(amount('三人人像精修',{people:'1'}),25);
+  assert.equal(amount('老照片修复，面部缺失'),35);
+  assert.equal(amount('商品白底主图'),20);
+  assert.equal(amount('给产品合成一张场景图'),30);
+  assert.equal(amount('简单调整',{service:'cutout'}),25);
+  assert.equal(amount('证件照换底色'),15);
+  assert.equal(price('电商主图套装').large,true);
+  assert.equal(price('人像精修',{people:5}).large,true);
+  assert.equal(price('套版',{outputMode:'independent',outputs:2}).large,true);
+  assert.equal(price('商品换色',{outputs:7}).large,true);
+  const student=price('双人人像精修',{usage:'课程作业',outputs:8,people:5,service:'scene'});
+  assert.equal(student.large,false);assert.equal(student.tier,2);assert.equal(student.ordinary,null);
+});

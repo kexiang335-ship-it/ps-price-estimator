@@ -32,6 +32,50 @@ const Pricing = (() => {
        .replace(/(?:不需要|不做|不用|不要|无需|不含|不加|不改|不提供|保留原|已有|我提供|自带|已提供|不重新|免做)(?:再|做|额外|任何|出|给|生成的)?\s*(?:原来的|现成的)?(?:ai生成|ai生图|生成素材|ai|插画|生图|设计说明|说明文档|品牌|logo|psd|ppt|源文件|海报|精修|网页|调色|蒙版|排版|合成|查资料|调研|图片|照片|图|换主题|换品类|多版本|提示词|制作过程|尺寸|光影|生成|重排|换背景|分层|改尺寸|瘦脸|磨皮|裁剪|重做)?/g,'')
     ).join('，');
   }
+  // Ordinary jobs only. Prices below are shop decisions, not marketplace averages.
+  // name, minimum tier, affirmative scope, follow-up
+  const services={
+    simple:['单图基础处理',1,/尺寸调整|改尺寸|去痘|裁剪|基础调色|去杂物|去路人/,'标出修改位置、需保留的区域及输出尺寸。'],
+    id:['证件照换底 / 排版',1,/证件照|一寸照|二寸照|报名照/,'请注明像素、底色、文件大小限制和是否需要冲印排版。'],
+    cutout:['发丝 / 透明物抠图',3,/发丝[级抠]|抠发丝|抠毛发|透明物|玻璃抠图|复杂抠图|毛发抠图/,'请提供清晰原图，确认边缘、透明度和阴影是否保留。'],
+    portrait:['人像精修',3,/人像精修|婚纱精修|精修婚纱|精修合照|精修人像|全身塑形|(?:双|单|[一二两三四五六七八九十\d])人精修|精修(?:双|单|[一二两三四五六七八九十\d])人/,'请列出要修的人数、脸部与身形调整程度。'],
+    restore:['老照片轻修 / 上色',2,/老照片|老相片|修复划痕|照片修复|黑白上色/,'请确认是否上色，并提供能看清五官的原图。'],
+    repair:['破损补全 / 五官重建',5,/严重破损|大面积缺失|五官重建|面部缺失|补全五官|撕裂修复/,'缺失细节需要推测，请先确认能否接受近似还原。'],
+    color:['同款商品换色',1,/换色|产品改色|商品改色|衣服改色|改成.{0,4}颜色|sku改色/,'请给出色号或色卡，注明要换色的区域和成品颜色数。'],
+    white:['商品白底主图',2,/白底主图|电商白底|商品白底|产品白底|白底商品图/,'请注明平台尺寸、商品占比、是否保留投影。'],
+    scene:['商品场景 / 广告合成',4,/场景图|场景合成|广告合成|商品合成|产品合成|电商精修|商品精修|产品精修/,'请确认场景、透视、光照方向，包装和标识哪些不能改。'],
+    social:['海报 / 封面 / 直播贴片',3,/朋友圈海报|直播贴片|直播间贴片|公众号封面|卖点图|电商主图|宣传海报/,'请提供定稿文案、尺寸、参考风格和主要卖点。'],
+    page:['详情页 / 网页长图',4,/详情页|长图设计|网页设计|网页首页/,'请注明分屏数、模块顺序、画布宽度和文案是否齐全。'],
+    composite:['创意合成 / 光影重构',4,/光影重构|创意合成|复杂合成|换装合成/,'请注明每份素材的用途及需要重建的光影和遮挡。']
+  };
+  function regular(r,text,current){
+    const chosen=Object.hasOwn(services,r.service)?r.service:null;
+    const matches=Object.keys(services).filter(k=>services[k][2].test(text));
+    if(chosen)matches.unshift(chosen);
+    const key=matches.sort((a,b)=>services[b][1]-services[a][1])[0];
+    const [label,min,,hint]=services[key]||['',1,null,''];
+    const numbers={'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
+    const num=word=>numbers[word]||Number(word)||1;
+    const peopleMatch=text.match(/(?:只修|需要修|只精修|精修其中)([1-9]\d?|[一二两三四五六七八九十双])个?人/)||text.match(/([1-9]\d?|[一二两三四五六七八九十双])(?:个)?人/);
+    const people=key==='portrait'?(+r.people||num(peopleMatch?.[1]==='双'?2:peopleMatch?.[1])):1;
+    const variants=text.match(/(?:换成|改成|出|做|共|给|换|需要)?\s*([1-9]\d?|[一二两三四五六七八九十])(?:个|种|款)?(?:颜色|色款|配色|色图|色版本|色(?!调)|尺寸版本)/);
+    const outputs=+r.outputs||num(variants?.[1]);
+    const separate=r.outputMode==='independent'&&+r.outputs>1;
+    const review=separate||outputs>6||people>4||/整店装修|全店装修|主图套装|整套详情页|多款商品|多套海报|批量精修|无限修改|改到满意|(?:[6-9]|[1-9]\d+|[六七八九十])屏/.test(text);
+    const base=Math.max(current,min);
+    const extras=outputs-1+people-1;
+    const manual=review||base+extras>6;
+    const lines=[];
+    if(label)lines.push(label);
+    if(key==='portrait')lines.push(people+' 人精修');
+    if(outputs>1)lines.push((separate?'独立设计 ':'同版衍生 ')+outputs+' 张成品');
+    const why=[];
+    if(min>current)why.push(label+'按 '+(10+min*5)+' 元起评估');
+    if(people>1)why.push('多修 '+(people-1)+' 人加 '+(people-1)*5+' 元');
+    if(outputs>1)why.push('同版多出 '+(outputs-1)+' 张加 '+(outputs-1)*5+' 元');
+    return {key,label,summary:lines.join(' · '),hint,manual,tier:Math.min(6,base+extras),
+      reason:manual?'多款独立设计、批量或超出单笔六档范围，需确认工作量后议价。':why.length?why.join('，')+'。':''};
+  }
   function inspect(r, facts=[]){
     const raw=r.description+'，'+r.detailRequirements;
     const student=r.usage==='课程作业'||r.usage==='高要求竞赛';
@@ -101,10 +145,15 @@ const Pricing = (() => {
         extended?'课程作品包含多项配套交付或复杂制作，按综合作业计价。':
         standard?'排版、合成或分层交付按常规作业计价。':'基础修图按简单作业计价。';
     }
-    return {student,competition,breakdown:{A,B,C,D,E,F},score,tier,raised:!student&&raised&&floor<=fromScore,category,reason,
-      large:count+r.aiCount>=50||has('batch'),deliverables,conflict,rebuild,suite,
+    const ordinary=student?null:regular(r,text,tier);
+    if(ordinary){
+      tier=ordinary.tier;
+      reason=ordinary.reason||reason;
+    }
+    return {ordinary,student,competition,breakdown:{A,B,C,D,E,F},score,tier,raised:!student&&raised&&floor<=fromScore,category:!suite&&!rebuild&&ordinary?.label?ordinary.label:category,reason,
+      large:count+r.aiCount>=50||has('batch')||!!ordinary?.manual,deliverables,conflict,rebuild,suite,
       tasks:[...found].map(k=>tags[k]),count};
   }
-  return {inspect,tags};
+  return {inspect,tags,services};
 })();
 if(typeof module!=='undefined') module.exports=Pricing;

@@ -49,6 +49,7 @@ const Receipt=(()=>{
     const scope=[q.category,r.aiCount?'AI 生成 '+r.aiCount+' 张':'',r.needResearch?'查找资料':''].filter(Boolean);
     const rows=[
       ['项目内容',scope.join(' · ')],
+      ['服务范围',q.ordinary?.summary&&q.ordinary.summary!==q.category?q.ordinary.summary:''],
       ['尺寸 / 素材',compact(r.size||'尺寸待确认',42).replace(/(\d)\s*[*xX]\s*(?=\d)/g,'$1 × ')+'  ·  '+q.count+' 张素材'],
       ['交付文件',deliverables.join('、')],
       ['交付时间',r.urgent===10?'当天交付，需确认档期':r.urgent===5?'次日内交付，需确认档期':'常规交付，时间另约'],
